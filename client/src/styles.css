@@ -829,3 +829,8 @@ th.numeric,td.numeric { text-align:right; font-variant-numeric:tabular-nums; whi
 @media (max-width:760px) {
   .approval-split-view { grid-template-columns:1fr; }
 }
+
+/* Prototype notice: same colors in every theme and role (white on #9b1c1c is 7.6:1). */
+.prototype-notice { background:#9b1c1c; color:#fff; border-bottom:3px solid #6e1414; }
+.prototype-notice p { margin:0; padding:.6rem 1rem; max-width:none; text-align:center; font-weight:700; font-size:1rem; line-height:1.4; overflow-wrap:anywhere; }
+@media print { .prototype-notice { display:none; } }

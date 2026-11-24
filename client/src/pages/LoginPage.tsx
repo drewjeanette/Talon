@@ -99,7 +99,9 @@ export function LoginPage() {
               setPassword(e.target.value);
             }}
             required
+            aria-describedby="password-help"
           />
+          <span id="password-help" className="form-help">Do NOT use your TN Tech account password.</span>
         </div>
         {error && (
           <p role="alert" className="form-error">
