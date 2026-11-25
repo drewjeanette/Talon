@@ -41,7 +41,7 @@ export function AccountSettings() {
         <h2 id="account-details-heading">Account Details</h2>
         <dl className="settings-details">
           <dt>Name</dt><dd>{user.firstName} {user.lastName}</dd>
-          <dt>Email</dt><dd>{user.email}</dd>
+          <dt>{user.email.includes("@") ? "Email" : "Username"}</dt><dd>{user.email}</dd>
           <dt>Role</dt><dd>{user.role.charAt(0) + user.role.slice(1).toLowerCase()}</dd>
           <dt>Department</dt><dd>{user.department?.name ?? "Not assigned"}</dd>
         </dl>

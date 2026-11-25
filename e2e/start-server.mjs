@@ -35,7 +35,7 @@ const resetUsers = ["e2e.reset.desktop@tntech.edu", "e2e.reset.mobile@tntech.edu
 // shared demo logins stay in light mode while other tests run.
 const themeUsers = ["desktop", "mobile"]
   .flatMap((project) => ["student", "supervisor", "admin"].map((role) => `INSERT INTO users (email, password_hash, first_name, last_name, role, must_reset_pw)
-    SELECT 'e2e.theme.${role}.${project}@tntech.edu', password_hash, 'Theme', 'Tester', role, 0 FROM users WHERE email = '${role}@tntech.edu';`))
+    SELECT 'e2e.theme.${role}.${project}@tntech.edu', password_hash, 'Theme', 'Tester', role, 0 FROM users WHERE email = '${role}';`))
   .join(" ");
 
 // Isolated rejected-time flows must not resolve a shared demo student's work.
