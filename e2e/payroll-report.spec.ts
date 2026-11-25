@@ -72,6 +72,13 @@ test("admin can correct a saved pay period without generated stubs", async ({ pa
   await expect(updated).toBeEnabled();
   await expect(updated.locator("xpath=ancestor::tr")).toContainText("CLOSED");
   await expectAccessible(page);
+
+  // Cancel also returns focus to the Edit button that opened the form.
+  await updated.click();
+  await expect(form.getByLabel("Start date")).toBeFocused();
+  await form.getByRole("button", { name: "Cancel" }).click();
+  await expect(form).toBeHidden();
+  await expect(updated).toBeFocused();
 });
 
 test("admin compares two students side by side and sees which line items differ", async ({ page }) => {
