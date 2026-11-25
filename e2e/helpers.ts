@@ -42,6 +42,15 @@ export async function expectAccessible(page: Page) {
   // Let data finish loading first: a scan that overlaps a load can catch a
   // button mid-way from disabled to enabled and report false contrast failures.
   await page.waitForLoadState("networkidle");
+  // Then let CSS transitions settle (e.g. a button fading back from disabled),
+  // so axe measures final colors rather than a frame in between.
+  // Looping animations never finish, so skip them and cap the wait.
+  await page.evaluate(() => Promise.race([
+    Promise.all(document.getAnimations()
+      .filter((animation) => animation.effect?.getComputedTiming().iterations !== Infinity)
+      .map((animation) => animation.finished.catch(() => undefined))),
+    new Promise((resolve) => setTimeout(resolve, 2000)),
+  ]));
   const results = await new AxeBuilder({ page }).withTags(WCAG_22_AA).analyze();
   const summary = results.violations.map((v) => ({
     rule: v.id,
