@@ -6,9 +6,9 @@ import AxeBuilder from "@axe-core/playwright";
 // Demo accounts from server/seed (local test database only).
 export const SEED_PASSWORD = "password123";
 export const ACCOUNTS = {
-  STUDENT: "student@tntech.edu",
-  SUPERVISOR: "supervisor@tntech.edu",
-  ADMIN: "admin@tntech.edu",
+  STUDENT: "student",
+  SUPERVISOR: "supervisor",
+  ADMIN: "admin",
 } as const;
 export type Role = keyof typeof ACCOUNTS;
 

@@ -64,7 +64,10 @@ export function LoginPage() {
             id="email"
             ref={emailRef}
             name="talon-login-email"
-            type="email"
+            type="text"
+            inputMode="email"
+            autoCapitalize="none"
+            spellCheck={false}
             autoComplete="new-password"
             placeholder="name@tntech.edu"
             value={email}
@@ -75,7 +78,7 @@ export function LoginPage() {
               userEditedRef.current = true;
               setEmail(e.target.value);
             }}
-            pattern="[^@ ]+@tntech[.]edu"
+            pattern="[^@ ]+@tntech[.]edu|[Aa]dmin|[Ss]upervisor|[Ss]tudent"
             title="Use your @tntech.edu email address"
             required
             aria-describedby="email-help"

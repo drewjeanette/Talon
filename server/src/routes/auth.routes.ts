@@ -5,6 +5,7 @@ import { and, count, eq, gt, isNull } from "drizzle-orm";
 import { z } from "zod";
 import { getDb } from "../db/index.js";
 import { passwordResetTokens, refreshTokens, users } from "../db/schema.js";
+import { loginName } from "../lib/demo-accounts.js";
 import { hashPassword, verifyPassword } from "../lib/password.js";
 import {
   sha256Hex,
@@ -26,19 +27,8 @@ export const authRoutes = new Hono<AppEnv>();
 
 const REFRESH_COOKIE = "talon_refresh";
 const REFRESH_MAX_AGE_SECONDS = 7 * 24 * 60 * 60;
-const TNTECH_EMAIL_SUFFIX = "@tntech.edu";
-
-const tntechEmail = z
-  .string()
-  .trim()
-  .toLowerCase()
-  .email()
-  .refine((email) => email.endsWith(TNTECH_EMAIL_SUFFIX), {
-    message: "Use a Tennessee Tech email ending in @tntech.edu.",
-  });
-
 const loginSchema = z.object({
-  email: tntechEmail,
+  email: loginName,
   password: z.string().min(1).max(128),
 });
 
@@ -52,7 +42,7 @@ const changePasswordSchema = z.object({
   newPassword,
 });
 
-const forgotPasswordSchema = z.object({ email: tntechEmail });
+const forgotPasswordSchema = z.object({ email: loginName });
 
 const resetPasswordSchema = z.object({
   token: z.string().min(1).max(200),

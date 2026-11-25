@@ -1,10 +1,12 @@
 import type { Bindings } from "../types.js";
+import { isDemoUsername } from "./demo-accounts.js";
 
 // Outbound email. Every message goes through getEmailSender(), so the provider
 // is chosen in one place:
 //   * RESEND_API_KEY set     -> sent through Resend (https://resend.com)
 //   * EMAIL_DEV_LOG = "true" -> printed to the `wrangler dev` console (local only)
 //   * neither                -> dropped with a warning; no links are logged
+// Messages to the demo usernames (lib/demo-accounts.ts) are always dropped.
 
 export interface EmailMessage {
   to: string;
@@ -40,10 +42,25 @@ const disabledSender: EmailSender = {
   },
 };
 
-export function getEmailSender(env: Bindings): EmailSender {
+function chooseSender(env: Bindings): EmailSender {
   if (env.RESEND_API_KEY) return resendSender(env.RESEND_API_KEY, env.EMAIL_FROM || "Talon <no-reply@talontime.org>");
   if (env.EMAIL_DEV_LOG === "true") return devLogSender;
   return disabledSender;
+}
+
+export function getEmailSender(env: Bindings): EmailSender {
+  const sender = chooseSender(env);
+  return {
+    async send(message) {
+      // Demo logins (admin, supervisor, student) have no mailbox: never send to them,
+      // nor to anything that is not a full email address.
+      if (isDemoUsername(message.to) || !message.to.includes("@")) {
+        console.warn(`[email] Skipped "${message.subject}": the recipient is a demo account.`);
+        return;
+      }
+      await sender.send(message);
+    },
+  };
 }
 
 /** Escapes text for interpolation into an email's HTML body. */
