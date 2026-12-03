@@ -29,23 +29,23 @@ if (generated.status !== 0) process.exit(generated.status ?? 1);
 // project, so the shared demo logins keep working. Same password as the seed.
 const resetUsers = ["e2e.reset.desktop@tntech.edu", "e2e.reset.mobile@tntech.edu"]
   .map((email) => `INSERT INTO users (email, password_hash, first_name, last_name, hourly_rate_cents)
-    SELECT '${email}', password_hash, 'Reset', 'Tester', hourly_rate_cents FROM users WHERE email = 'student@tntech.edu';`)
+    SELECT '${email}', password_hash, 'Reset', 'Tester', hourly_rate_cents FROM users WHERE email = 'student';`)
   .join(" ");
 // Throwaway accounts for the dark-mode test, one per role and project, so the
 // shared demo logins stay in light mode while other tests run.
 const themeUsers = ["desktop", "mobile"]
   .flatMap((project) => ["student", "supervisor", "admin"].map((role) => `INSERT INTO users (email, password_hash, first_name, last_name, role, must_reset_pw)
-    SELECT 'e2e.theme.${role}.${project}@tntech.edu', password_hash, 'Theme', 'Tester', role, 0 FROM users WHERE email = '${role}@tntech.edu';`))
+    SELECT 'e2e.theme.${role}.${project}@tntech.edu', password_hash, 'Theme', 'Tester', role, 0 FROM users WHERE email = '${role}';`))
   .join(" ");
 
 // Isolated rejected-time flows must not resolve a shared demo student's work.
 const rejectionUsers = ["desktop", "mobile"].flatMap(project => ["light", "dark"].map(theme => {
   const email = `e2e.rejection.${theme}.${project}@tntech.edu`;
   return `INSERT INTO users (email, password_hash, first_name, last_name, role, must_reset_pw)
-    SELECT '${email}', password_hash, 'Timecard', 'Tester', 'STUDENT', 0 FROM users WHERE email = 'student@tntech.edu';
+    SELECT '${email}', password_hash, 'Timecard', 'Tester', 'STUDENT', 0 FROM users WHERE email = 'student';
     INSERT INTO student_supervisors (student_id, supervisor_id)
     SELECT student.id, supervisor.id FROM users student, users supervisor
-    WHERE student.email = '${email}' AND supervisor.email = 'supervisor@tntech.edu';`;
+    WHERE student.email = '${email}' AND supervisor.email = 'supervisor';`;
 })).join(" ");
 
 for (const args of [

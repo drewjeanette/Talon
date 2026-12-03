@@ -57,7 +57,8 @@ for (const role of Object.keys(ACCOUNTS) as Role[]) {
       await expect(page.getByRole("tab", { name: "Account" })).toHaveAttribute("aria-selected", "true");
       await expect(page).toHaveURL(/tab=account/);
 
-      await expect(page.getByText(ACCOUNTS[role])).toBeVisible();
+      // Demo logins are bare usernames, shown as "Username" instead of "Email".
+      await expect(page.locator("dt", { hasText: "Username" }).locator("+ dd")).toHaveText(ACCOUNTS[role]);
       await expect(page.getByRole("heading", { name: "Change Password" })).toBeVisible();
       await expectAccessible(page);
 

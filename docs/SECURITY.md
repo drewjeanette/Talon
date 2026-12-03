@@ -26,7 +26,9 @@ database listening on a network socket.
   comparison on verify. D1 stores only the self-describing value (`scrypt$N$r$p$salt$hash`).
 - **Email restriction**: login and account provisioning normalize addresses to lowercase and accept
   only addresses ending exactly in `@tntech.edu`. D1 insert and update triggers enforce the same rule
-  if data is written outside the API.
+  if data is written outside the API. The only exceptions are the shared demo logins `admin`,
+  `supervisor`, and `student`: bare usernames with no mailbox, which `getEmailSender()` never emails.
+  New accounts cannot be created with them.
 - **CPU cost is a real constraint.** Scrypt is deliberately expensive and requires the Workers Paid
   plan. See [DEPLOYMENT.md](DEPLOYMENT.md#password-login-requires-workers-paid).
 - **Tokens**: 15-minute JWT access token plus a 7-day refresh token. Refresh tokens are stored

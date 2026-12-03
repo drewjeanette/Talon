@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect } from "react";
 import { Routes, Route, useLocation } from "react-router-dom";
 import { NavBar } from "./components/NavBar";
+import { PrototypeNotice } from "./components/PrototypeNotice";
 import { SiteFooter } from "./components/SiteFooter";
 import { ProtectedRoute } from "./components/ProtectedRoute";
 import { LoginPage } from "./pages/LoginPage";
@@ -38,6 +39,7 @@ export default function App() {
       <a href="#main-content" className="skip-link">
         Skip to main content
       </a>
+      <PrototypeNotice />
       {(location.pathname === "/" || user) && <NavBar />}
       <Suspense fallback={<main id="main-content" className="app-loading"><p role="status">Loading page...</p></main>}>
         <Routes>

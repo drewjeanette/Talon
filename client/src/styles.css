@@ -492,7 +492,7 @@ html[data-theme="dark"] .staff-schedule__clocked-in::before { background:#78d99a
 .settings-tabs__tab { min-height:44px; padding:.6rem .9rem; border-left:4px solid transparent; border-radius:6px; background:transparent; color:var(--tt-purple-dark); text-align:left; }
 .settings-tabs__tab:hover:not(:disabled) { background:transparent; }
 .settings-tabs__tab[aria-selected="true"] { border-left-color:var(--tt-gold); background:var(--surface); box-shadow:0 2px 8px #33205a14; }
-.settings-panel { display:grid; gap:1.5rem; }
+.settings-panel { display:grid; grid-template-columns:minmax(0,1fr); gap:1.5rem; min-width:0; }
 .settings-card { margin:0; }
 .settings-card h2 { margin:0 0 .35rem; }
 .settings-card__bulk { margin:1rem 0 .25rem; }
@@ -829,3 +829,21 @@ th.numeric,td.numeric { text-align:right; font-variant-numeric:tabular-nums; whi
 @media (max-width:760px) {
   .approval-split-view { grid-template-columns:1fr; }
 }
+
+/* Prototype notice: same colors in every theme and role (white on #9b1c1c is 7.6:1). */
+.prototype-notice { background:#9b1c1c; color:#fff; border-bottom:3px solid #6e1414; }
+.prototype-notice p { margin:0; padding:.6rem 1rem; max-width:none; text-align:center; font-weight:700; font-size:1rem; line-height:1.4; overflow-wrap:anywhere; }
+@media print { .prototype-notice { display:none; } }
+
+/* ---------- Audit log (admin Settings) ---------- */
+.audit-log__filters { display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:.25rem 1rem; align-items:start; margin-top:1rem; }
+.audit-log__filters select { width:100%; }
+.audit-log__filters .person-search { grid-column:span 2; }
+.audit-log__actions { grid-column:1 / -1; flex-wrap:wrap; }
+.audit-log__table { min-width:820px; font-size:.92rem; }
+.audit-log__table tbody th,html[data-theme="dark"] .audit-log__table tbody th { font-weight:700; background:transparent; }
+.audit-log__details { max-width:22rem; overflow-wrap:anywhere; }
+.audit-log__role { color:var(--text-muted,#625c6b); }
+html[data-theme="dark"] .audit-log__role { color:inherit; }
+.audit-log__pages { flex-wrap:wrap; align-items:center; justify-content:space-between; }
+@media (max-width:700px) { .audit-log__filters .person-search { grid-column:auto; } }

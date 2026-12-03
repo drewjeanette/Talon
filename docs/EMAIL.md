@@ -1,7 +1,8 @@
 # Email (Resend)
 
 Talon sends email for password resets, password-change alerts, and opt-out notifications.
-All sending goes through `getEmailSender()` in `server/src/lib/email.ts`.
+All sending goes through `getEmailSender()` in `server/src/lib/email.ts`. It drops any message to the
+demo usernames (`admin`, `supervisor`, `student`) or to anything that is not a full email address.
 
 | Config | Behavior |
 |---|---|
