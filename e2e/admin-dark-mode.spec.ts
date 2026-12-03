@@ -1,6 +1,25 @@
 import { test, expect } from "@playwright/test";
 import { ACCOUNTS, expectAccessible, mockAccountTheme, openAdminTool, pickPerson, signInToDashboard } from "./helpers";
 
+for (const theme of ["light", "dark"] as const) {
+  test(`admin Back to Overview stays white on hover in ${theme} mode`, async ({ page }) => {
+    await mockAccountTheme(page, theme);
+    await signInToDashboard(page, ACCOUNTS.ADMIN);
+    await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
+    await expectAccessible(page);
+    await openAdminTool(page, "My Pay Stubs");
+
+    const back = page.getByRole("button", { name: "Back to Overview", exact: true });
+    await expect(back).toHaveCSS("background-color", "rgb(255, 255, 255)");
+    await back.hover();
+    await expectAccessible(page);
+    await expect(back.and(page.locator(":hover"))).toHaveCSS("background-color", "rgb(255, 255, 255)");
+
+    await back.click();
+    await expect(page.getByRole("button", { name: /My Pay Stubs/ })).toBeVisible();
+  });
+}
+
 test("admin dark mode keeps notifications and every admin tool readable", async ({ page }, testInfo) => {
   test.setTimeout(120_000);
   await mockAccountTheme(page, "dark");
