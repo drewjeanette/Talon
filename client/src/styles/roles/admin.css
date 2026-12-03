@@ -378,7 +378,9 @@ th:last-child { border-radius:0 8px 8px 0; }
 .admin-section-bar { display:flex; align-items:center; justify-content:space-between; gap:1rem; margin:0 0 1rem; padding:.8rem 1rem; border-radius:10px; background:var(--tt-purple-dark); color:#fff; }
 .admin-section-bar[hidden] { display:none; }
 .admin-section-bar__title { margin:0; color:#fff; font-size:1.15rem; }
-.admin-section-bar__back { min-height:38px; background:#fff; color:var(--tt-purple-dark); }
+.admin-section-bar__back { min-height:38px; }
+.admin-section-bar__back,
+.admin-section-bar__back:hover:not(:disabled) { background:#fff; color:#321653; }
 .dashboard[data-admin-view] .dashboard-grid { display:grid; }
 .dashboard[data-admin-view] .dashboard-grid > .card { grid-column:1 / -1; }
 .dashboard__title { display:flex; align-items:center; gap:.9rem; }
@@ -558,9 +560,7 @@ html[data-theme="dark"] .work-queue__open:hover:not(:disabled),
 html[data-theme="dark"] .work-queue__open:focus-visible { background:#39274d; color:var(--text); border-color:var(--tt-gold); }
 html[data-theme="dark"] .work-queue__detail { color:#ddd1eb; }
 html[data-theme="dark"] .work-queue__count { background:#512888; color:#fff; }
-html[data-theme="dark"] .admin-section-bar__back,
 html[data-theme="dark"] .talon-report-csv { background:var(--surface); color:var(--text); border-color:#b692e0; }
-html[data-theme="dark"] .admin-section-bar__back:hover:not(:disabled),
 html[data-theme="dark"] .talon-report-csv:hover:not(:disabled),
 html[data-theme="dark"] .sort-button:hover:not(:disabled) { background:#39274d; color:var(--text); }
 html[data-theme="dark"] .person-search__list,
