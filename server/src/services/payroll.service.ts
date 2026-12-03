@@ -1,4 +1,4 @@
-import { and, eq, gte, inArray, lte, sql } from "drizzle-orm";
+import { and, eq, gte, inArray, isNull, lte, sql } from "drizzle-orm";
 import { HTTPException } from "hono/http-exception";
 import type { Db } from "../db/index.js";
 import { payPeriods, payStubs, timeEntries, users } from "../db/schema.js";
@@ -64,7 +64,7 @@ export async function generatePayStubsForPeriod(db: Db, payPeriodId: number) {
 
   const rows = employees.map((employee) => {
     const { regularMinutes, overtimeMinutes } = totalMinutes(splitByAccount(entriesByUser.get(employee.id) ?? []));
-    const salary = period.type === "MONTHLY" ? employee.annualSalaryCents : null;
+    const salary = period.type === "MONTHLY" && employee.role !== "SUPERVISOR" ? employee.annualSalaryCents : null;
     if (salary !== null) {
       const grossPayCents = Math.round(salary / 12);
       return { userId: employee.id, payPeriodId, regularMinutes, overtimeMinutes, hourlyRateCents: null, regularPayCents: grossPayCents, overtimePayCents: 0, grossPayCents };
@@ -73,7 +73,8 @@ export async function generatePayStubsForPeriod(db: Db, payPeriodId: number) {
     const rate = employee.hourlyRateCents;
     if (rate === null) {
       throw new HTTPException(422, {
-        message: period.type === "BIWEEKLY"
+        message: employee.role === "SUPERVISOR" ? `Set an hourly rate for supervisor ${employee.email} in User Management before generating payroll.`
+          : period.type === "BIWEEKLY"
           ? `${employee.email} has no hourly rate set for biweekly pay.`
           : `${employee.email} has no annual salary or hourly rate set for monthly pay.`,
       });
@@ -148,6 +149,14 @@ export async function generatePayStubsForPeriod(db: Db, payPeriodId: number) {
 }
 
 export async function finalizePayPeriod(db: Db, payPeriodId: number, finalizedById: number) {
+  const legacySupervisorDraft = await db.select({ id: payStubs.id }).from(payStubs)
+    .innerJoin(users, eq(users.id, payStubs.userId)).where(and(
+      eq(payStubs.payPeriodId, payPeriodId), eq(payStubs.status, "DRAFT"),
+      eq(users.role, "SUPERVISOR"), isNull(payStubs.hourlyRateCents),
+    )).get();
+  if (legacySupervisorDraft) {
+    throw new HTTPException(409, { message: "Set the supervisors’ hourly rates and regenerate this period before finalizing payroll." });
+  }
   await db.batch([
     db.update(payStubs).set({ status: "FINALIZED", finalizedById }).where(eq(payStubs.payPeriodId, payPeriodId)),
     db.update(payPeriods).set({ status: "CLOSED" }).where(eq(payPeriods.id, payPeriodId)),
