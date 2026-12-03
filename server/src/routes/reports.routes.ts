@@ -1,9 +1,11 @@
 import { Hono } from "hono";
+import { HTTPException } from "hono/http-exception";
+import { eq } from "drizzle-orm";
 import { z } from "zod";
 import { getDb } from "../db/index.js";
-import { reportRuns } from "../db/schema.js";
+import { payPeriods, reportRuns } from "../db/schema.js";
 import { requireAuth, requireRole } from "../middleware/auth.js";
-import { buildPayrollReportRows, rowsToCsv, type ReportScope } from "../services/report.service.js";
+import { buildPayrollReportRows, rowsToCsv, supervisorPayrollPeriods, type ReportScope } from "../services/report.service.js";
 import { supervisedStudentIds } from "../services/access.service.js";
 import type { AppEnv } from "../types.js";
 
@@ -21,6 +23,11 @@ const querySchema = z.object({
   chargeAccountId: ids.default([]),
   employeeId: ids.default([]),
   format: z.enum(["csv", "json"]).default("csv"),
+});
+
+reportRoutes.get("/payroll/periods", async (c) => {
+  const me = c.get("user");
+  return c.json(await supervisorPayrollPeriods(getDb(c.env.DB), me.id));
 });
 
 /**
@@ -48,6 +55,10 @@ reportRoutes.get("/payroll", async (c) => {
   let scope: ReportScope = query.scope;
   let employeeIds: number[] | undefined = query.employeeId.length ? query.employeeId : undefined;
   if (me.role === "SUPERVISOR") {
+    const period = await db.query.payPeriods.findFirst({ columns: { type: true }, where: eq(payPeriods.id, query.payPeriodId) });
+    if (period?.type === "MONTHLY") {
+      throw new HTTPException(403, { message: "Monthly payroll reports are available to administrators." });
+    }
     scope = "ALL";
     const mine = (await supervisedStudentIds(db, me.id)).map((row) => row.id);
     employeeIds = employeeIds ? employeeIds.filter((id) => mine.includes(id)) : mine;

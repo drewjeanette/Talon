@@ -19,6 +19,27 @@ interface PayPeriod {
   reportRowCount: number;
 }
 
+interface ReportPeriodOption { value: string; startDate: string; label: string }
+
+function reportPeriodOptions(periods: PayPeriod[], timecardPeriods: TimecardPeriod[], isAdmin: boolean): ReportPeriodOption[] {
+  const noPayrollLabel = isAdmin ? "No payroll data" : "Payroll not available";
+  return [
+    ...periods.map((period) => ({
+      value: String(period.id),
+      startDate: period.startDate,
+      label: `${payPeriodLabel(period)} · ${period.reportRowCount === 0 ? noPayrollLabel : `${period.reportRowCount} employee${period.reportRowCount === 1 ? "" : "s"}`}`,
+    })),
+    ...timecardPeriods.filter((dates) => !periods.some((period) =>
+      period.type === "BIWEEKLY" && period.startDate.slice(0, 10) === dates.startDate.slice(0, 10)
+      && period.endDate.slice(0, 10) === dates.endDate.slice(0, 10)
+    )).map(({ startDate, endDate }) => ({
+      value: `timecard:${startDate.slice(0, 10)}`,
+      startDate,
+      label: `Bi-weekly · ${timecardDate(Date.parse(startDate))} – ${timecardDate(Date.parse(endDate))} · ${isAdmin ? "Timecard dates only" : noPayrollLabel}`,
+    })),
+  ].sort((a, b) => b.startDate.localeCompare(a.startDate));
+}
+
 /** One line per person per charge account, as returned by /reports/payroll. */
 interface ReportLine {
   employeeId: number;
@@ -166,8 +187,8 @@ export function PayrollReport({ embedded = false }: { embedded?: boolean }) {
   const { user } = useAuth();
   const isAdmin = user?.role === "ADMIN";
   const Heading = embedded ? "h3" : "h2";
-  const [periods, setPeriods] = useState<PayPeriod[]>([]);
-  const [timecardPeriods, setTimecardPeriods] = useState<TimecardPeriod[]>([]);
+  const [periodOptions, setPeriodOptions] = useState<ReportPeriodOption[]>([]);
+  const [periodFeedback, setPeriodFeedback] = useState("");
   const [payPeriodId, setPayPeriodId] = useState("");
   const [lines, setLines] = useState<ReportLine[]>([]);
   const [message, setMessage] = useState("");
@@ -203,18 +224,30 @@ export function PayrollReport({ embedded = false }: { embedded?: boolean }) {
   }
 
   useEffect(() => {
-    api.get<PayPeriod[]>("/payroll/periods").then((data) => {
-      setPeriods(data);
-      const firstReady = data.find((period) => period.reportRowCount > 0);
-      setPayPeriodId((current) => current || (firstReady ? String(firstReady.id) : ""));
-      if (!firstReady) setMessage("No pay periods have generated payroll yet.");
-    }).catch(() => setMessage("Could not load pay periods."));
-  }, [version]);
-
-  useEffect(() => {
-    api.get<TimecardPeriod[]>("/payroll/timecard-periods").then(setTimecardPeriods)
-      .catch(() => setTimecardPeriods([]));
-  }, [version]);
+    let active = true;
+    async function loadPeriods() {
+      try {
+        const { periods, timecardPeriods } = isAdmin
+          ? await Promise.all([
+            api.get<PayPeriod[]>("/payroll/periods"),
+            api.get<TimecardPeriod[]>("/payroll/timecard-periods").catch(() => []),
+          ]).then(([periods, timecardPeriods]) => ({ periods, timecardPeriods }))
+          : await api.get<{ periods: PayPeriod[]; timecardPeriods: TimecardPeriod[] }>("/reports/payroll/periods");
+        if (!active) return;
+        const options = reportPeriodOptions(periods, timecardPeriods, isAdmin);
+        const firstReady = periods.find(period => period.reportRowCount > 0);
+        setPeriodOptions(options);
+        setPayPeriodId(current => options.some(option => option.value === current) ? current
+          : firstReady ? String(firstReady.id) : isAdmin ? "" : options[0]?.value ?? "");
+        setPeriodFeedback(isAdmin && !firstReady ? "No pay periods have generated payroll yet."
+          : !isAdmin && !options.length ? "No biweekly pay periods have clock-ins for your assigned students." : "");
+      } catch {
+        if (active) setPeriodFeedback("Could not load pay periods.");
+      }
+    }
+    void loadPeriods();
+    return () => { active = false; };
+  }, [isAdmin, version]);
 
   useEffect(() => {
     if (!isAdmin) return;
@@ -229,22 +262,6 @@ export function PayrollReport({ embedded = false }: { embedded?: boolean }) {
     }).catch(() => { if (active) setDirectoryError(true); });
     return () => { active = false; };
   }, [isAdmin]);
-
-  const periodOptions = [
-    ...periods.map((period) => ({
-      value: String(period.id),
-      startDate: period.startDate,
-      label: `${payPeriodLabel(period)} · ${period.reportRowCount === 0 ? "No payroll data" : `${period.reportRowCount} employee${period.reportRowCount === 1 ? "" : "s"}`}`,
-    })),
-    ...timecardPeriods.filter((dates) => !periods.some((period) =>
-      period.type === "BIWEEKLY" && period.startDate.slice(0, 10) === dates.startDate.slice(0, 10)
-      && period.endDate.slice(0, 10) === dates.endDate.slice(0, 10)
-    )).map(({ startDate, endDate }) => ({
-      value: `timecard:${startDate.slice(0, 10)}`,
-      startDate,
-      label: `Bi-weekly · ${timecardDate(Date.parse(startDate))} – ${timecardDate(Date.parse(endDate))} · Timecard dates only`,
-    })),
-  ].sort((a, b) => b.startDate.localeCompare(a.startDate));
 
   // Generating or reviewing payroll elsewhere on the page changes the numbers.
   useWorkChanged(() => setVersion((value) => value + 1), { poll: false });
@@ -392,7 +409,7 @@ export function PayrollReport({ embedded = false }: { embedded?: boolean }) {
         )}
       </div>
       <p role="status" aria-live="polite" className="talon-report-status">
-        {loading ? "Loading report…" : lines.length > 0 && rows.length === 0 ? "No payroll rows match the selected filters for this pay period." : message}
+        {loading ? "Loading report…" : lines.length > 0 && rows.length === 0 ? "No payroll rows match the selected filters for this pay period." : message || periodFeedback}
       </p>
 
       {rows.length > 0 && (

@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { test, expect } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
-import { ACCOUNTS, PEOPLE, SEED_PASSWORD, expectAccessible, openAdminTool, openSupervisorTool, pickPerson, signInToDashboard } from "./helpers";
+import { ACCOUNTS, PEOPLE, SEED_PASSWORD, expectAccessible, openAdminTool, openSupervisorTool, pickPerson, signInToDashboard, switchUser } from "./helpers";
 
 // The seed's previous bi-weekly period is generated: Chris and Sophie both earn
 // $11.50/hour, but Sophie worked 5 hours of overtime and is charged to the
@@ -163,54 +163,117 @@ test("monthly reports include hours worked", async ({ page }) => {
   await expectAccessible(page);
 });
 
-for (const role of ["ADMIN", "SUPERVISOR"] as const) {
-  test(`${role.toLowerCase()} can select pay periods before stubs are generated`, async ({ page }) => {
-    await page.goto("/login");
-    await expectAccessible(page);
-    await signInToDashboard(page, ACCOUNTS[role]);
-    if (role === "ADMIN") await openAdminTool(page, "Generate Payroll and Pay Periods");
-    else await openSupervisorTool(page, "Payroll Reports");
+test("admin can select pay periods before stubs are generated", async ({ page }) => {
+  await page.goto("/login");
+  await expectAccessible(page);
+  await signInToDashboard(page, ACCOUNTS.ADMIN);
+  await openAdminTool(page, "Generate Payroll and Pay Periods");
 
-    const report = page.locator(".payroll-report");
-    const reportFilter = report.getByLabel("Pay period");
-    for (const range of ["9/28/2026 – 10/11/2026", "11/9/2026 – 11/22/2026", "11/23/2026 – 12/6/2026"]) {
-      await expect(reportFilter.getByRole("option", { name: new RegExp(range) })).toHaveCount(1);
-    }
-    const calendarOnly = reportFilter.getByRole("option", { name: /9\/28\/2026 – 10\/11\/2026.*Timecard dates only/ });
-    await reportFilter.selectOption((await calendarOnly.getAttribute("value"))!);
-    await expect(report.getByText("No payroll report has been generated for this timecard period.")).toBeVisible();
+  const report = page.locator(".payroll-report");
+  const reportFilter = report.getByLabel("Pay period");
+  for (const range of ["9/28/2026 – 10/11/2026", "11/9/2026 – 11/22/2026", "11/23/2026 – 12/6/2026"]) {
+    await expect(reportFilter.getByRole("option", { name: new RegExp(range) })).toHaveCount(1);
+  }
+  const calendarOnly = reportFilter.getByRole("option", { name: /9\/28\/2026 – 10\/11\/2026.*Timecard dates only/ });
+  await reportFilter.selectOption((await calendarOnly.getAttribute("value"))!);
+  await expect(report.getByText("No payroll report has been generated for this timecard period.")).toBeVisible();
+  await expect(report.getByRole("button", { name: "Download CSV" })).toBeDisabled();
+  await pickPerson(page, "People", "katherine diaz", "Katherine Diaz", report);
+  await expect(report.getByRole("button", { name: "Remove Katherine Diaz" })).toBeVisible();
+  await report.getByRole("button", { name: "Clear filters" }).click();
+  const emptyPeriods = [];
+  for (const cycle of ["Bi-weekly", "Monthly"]) {
+    const option = reportFilter.getByRole("option", { name: new RegExp(`^${cycle}.*No payroll data`) }).first();
+    const id = (await option.getAttribute("value"))!;
+    emptyPeriods.push(id);
+    await reportFilter.selectOption(id);
+    await expect(report.getByText("No payroll data is available for this pay period.")).toBeVisible();
     await expect(report.getByRole("button", { name: "Download CSV" })).toBeDisabled();
-    if (role === "ADMIN") {
-      await pickPerson(page, "People", "katherine diaz", "Katherine Diaz", report);
-      await expect(report.getByRole("button", { name: "Remove Katherine Diaz" })).toBeVisible();
-      await report.getByRole("button", { name: "Clear filters" }).click();
-    }
-    const emptyPeriods = [];
-    for (const cycle of ["Bi-weekly", "Monthly"]) {
-      const option = reportFilter.getByRole("option", { name: new RegExp(`^${cycle}.*No payroll data`) }).first();
-      const id = (await option.getAttribute("value"))!;
-      emptyPeriods.push(id);
-      await reportFilter.selectOption(id);
-      await expect(report.getByText("No payroll data is available for this pay period.")).toBeVisible();
-      await expect(report.getByRole("button", { name: "Download CSV" })).toBeDisabled();
-    }
-    await expectAccessible(page);
+  }
+  await expectAccessible(page);
 
-    if (role === "ADMIN") {
-      await page.getByRole("button", { name: "Back to Overview", exact: true }).click();
-      await openAdminTool(page, "Time Entry Approvals");
-    } else {
-      await page.getByRole("button", { name: "Back to Overview", exact: true }).click();
-      await openSupervisorTool(page, "Student Pay Stubs");
-    }
-    const reviews = page.locator(".team-pay-stubs");
-    for (const id of emptyPeriods) {
-      await reviews.getByLabel("Pay period").selectOption(id);
-      await expect(reviews.getByText("No student pay stubs match the selected filters.")).toBeVisible();
-    }
-    await expectAccessible(page);
-  });
-}
+  await page.getByRole("button", { name: "Back to Overview", exact: true }).click();
+  await openAdminTool(page, "Time Entry Approvals");
+  const reviews = page.locator(".team-pay-stubs");
+  for (const id of emptyPeriods) {
+    await reviews.getByLabel("Pay period").selectOption(id);
+    await expect(reviews.getByText("No student pay stubs match the selected filters.")).toBeVisible();
+  }
+  await expectAccessible(page);
+});
+
+test("supervisor payroll periods require biweekly clock-ins from assigned students", async ({ page, request }, testInfo) => {
+  test.setTimeout(60_000);
+  async function headers(email: string) {
+    const login = await request.post("/api/auth/login", { data: { email, password: SEED_PASSWORD } });
+    expect(login.ok()).toBe(true);
+    return { Authorization: `Bearer ${(await login.json()).accessToken}` };
+  }
+
+  const admin = await headers(ACCOUNTS.ADMIN);
+  const student = await headers(ACCOUNTS.STUDENT);
+  const year = testInfo.project.name === "desktop" ? 2035 : 2036;
+  const newPeriods = [];
+  for (const month of ["01", "02"]) {
+    const period = await request.post("/api/payroll/periods", { headers: admin, data: {
+      type: "BIWEEKLY", startDate: `${year}-${month}-01T00:00:00Z`, endDate: `${year}-${month}-14T23:59:59Z`, payDate: `${year}-${month}-18T00:00:00Z`,
+    } });
+    expect(period.ok()).toBe(true);
+    newPeriods.push(String((await period.json()).id));
+  }
+  const [withClockIn, withoutClockIn] = newPeriods;
+  for (const [clockIn, clockOut] of [
+    [`${year}-01-15T02:30:00Z`, `${year}-01-15T03:30:00Z`], // January 14 in Central time.
+    ["2026-09-30T17:00:00Z", "2026-09-30T19:00:00Z"],
+  ]) {
+    const correction = await request.post("/api/timeclock/correction-requests", { headers: student, data: {
+      clockIn, clockOut, reason: "Worked the scheduled shift.",
+    } });
+    expect(correction.ok()).toBe(true);
+    const correctionId = (await correction.json()).id;
+    expect((await request.patch(`/api/timeclock/correction-requests/${correctionId}/decision`, {
+      headers: admin, data: { status: "APPROVED" },
+    })).ok()).toBe(true);
+  }
+
+  const adminPeriods = await request.get("/api/payroll/periods", { headers: admin });
+  expect(adminPeriods.ok()).toBe(true);
+  const monthly = (await adminPeriods.json() as { id: number; type: string; reportRowCount: number }[])
+    .find(period => period.type === "MONTHLY" && period.reportRowCount > 0)!;
+
+  await page.goto("/login");
+  await expectAccessible(page);
+  await signInToDashboard(page, ACCOUNTS.SUPERVISOR);
+  await openSupervisorTool(page, "Payroll Reports");
+  const report = page.locator(".payroll-report");
+  const picker = report.getByLabel("Pay period");
+  const worked = picker.locator(`option[value="${withClockIn}"]`);
+  await expect(worked).toHaveText(new RegExp(`^Bi-weekly · .*${year} · Payroll not available$`));
+  const calendarOnly = picker.locator('option[value="timecard:2026-09-28"]');
+  await expect(calendarOnly).toHaveText(/9\/28\/2026 – 10\/11\/2026 · Payroll not available/);
+  await expect(picker.getByRole("option", { name: /^Monthly/ })).toHaveCount(0);
+  await expect(picker.locator(`option[value="${withoutClockIn}"]`)).toHaveCount(0);
+  await picker.selectOption(withClockIn);
+  await expect(report.getByText("No payroll data is available for this pay period.")).toBeVisible();
+  await expect(report.getByRole("button", { name: "Download CSV" })).toBeDisabled();
+  await expectAccessible(page);
+
+  await switchUser(page, PEOPLE.SECOND_SUPERVISOR);
+  await openSupervisorTool(page, "Payroll Reports");
+  await expect(report.getByRole("rowheader", { name: "Robert Hale" })).toBeVisible();
+  await expect(worked).toHaveCount(0);
+  await expect(calendarOnly).toHaveCount(0);
+  await expect(picker.getByRole("option", { name: /^Monthly/ })).toHaveCount(0);
+  const supervisor = await headers(PEOPLE.SECOND_SUPERVISOR);
+  expect((await request.get(`/api/reports/payroll?payPeriodId=${monthly.id}&format=json`, { headers: supervisor })).status()).toBe(403);
+  await expectAccessible(page);
+
+  await switchUser(page, `e2e.theme.supervisor.${testInfo.project.name}@tntech.edu`);
+  await openSupervisorTool(page, "Payroll Reports");
+  await expect(report.locator(".talon-report-status")).toHaveText("No biweekly pay periods have clock-ins for your assigned students.");
+  await expect(picker.getByRole("option")).toHaveText(["Select a pay period"]);
+  await expectAccessible(page);
+});
 
 test("supervisor's report only includes their students and can be marked reviewed", async ({ page }) => {
   await signInToDashboard(page, PEOPLE.SECOND_SUPERVISOR);
