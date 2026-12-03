@@ -42,18 +42,20 @@ async function requestMissedShift(page: Page, reason: string, daysAgo: number, s
     ? "Correction sent to Marcus Reyes, Sabrina Supervisor for approval. Any assigned supervisor can approve it."
     : "Correction sent to Sabrina Supervisor for approval.");
   // The pending request names the currently assigned approvers.
-  const request = form.getByRole("listitem").filter({ hasText: reason });
-  await expect(request).toContainText("Missed shift: PENDING");
-  await expect(request.locator(".correction-history__waiting")).toContainText(/· pending \d+ (minute|hour|day)s?/);
+  const clockIn = new Date(local(9)).toISOString();
+  const request = form.getByRole("list", { name: "Pending corrections" }).getByRole("listitem")
+    .filter({ has: page.locator(`time[datetime="${clockIn}"]`) });
+  await expect(request).toContainText("Missed shift · Pending review");
   await expect(request).toContainText(student === PEOPLE.LIZ
     ? "Waiting for approval from Marcus Reyes, Sabrina Supervisor. Any assigned supervisor can approve."
     : "Waiting for Sabrina Supervisor’s approval.");
   await expectAccessible(page);
+  return request;
 }
 
 test("a student sees their assigned supervisor before submitting and while awaiting approval", async ({ page }, testInfo) => {
   const reason = `Named supervisor (${testInfo.project.name})`;
-  await requestMissedShift(page, reason, 5, ACCOUNTS.STUDENT);
+  const request = await requestMissedShift(page, reason, 5, ACCOUNTS.STUDENT);
   await switchUser(page, ACCOUNTS.SUPERVISOR);
   await openSupervisorTool(page, "Time Entry Approvals");
   const row = page.getByRole("row").filter({ hasText: reason });
@@ -67,10 +69,9 @@ test("a student sees their assigned supervisor before submitting and while await
   await expectAccessible(page);
   await switchUser(page, ACCOUNTS.STUDENT);
   await openStudentCategory(page, "Correction Requests");
-  const request = page.locator(".student-time-tools").getByRole("listitem").filter({ hasText: reason });
-  await expect(request).toContainText("Missed shift: APPROVED");
-  await expect(request).toContainText("Reviewed by Sabrina");
-  await expect(request).not.toContainText("Waiting for");
+  const updates = page.getByRole("region", { name: "Time request updates" });
+  await expect(updates.getByRole("listitem").filter({ hasText: "Time correction approved" }).first()).toContainText("Reviewed by Sabrina");
+  await expect(request).toHaveCount(0);
   await page.waitForLoadState("networkidle");
   await expectAccessible(page);
   await switchUser(page, PEOPLE.SECOND_SUPERVISOR);
@@ -92,7 +93,7 @@ for (const unavailable of [false, true]) {
       status: unavailable ? 503 : 200,
       json: unavailable ? { error: "Unavailable" } : { supervisors: [] },
     }));
-    if (!unavailable) await page.route("**/api/timeclock/correction-requests/mine", async (route) => {
+    if (!unavailable) await page.route(/\/api\/timeclock\/correction-requests\/mine\?status=PENDING$/, async (route) => {
       const response = await route.fetch();
       const requests = await response.json() as { waitingOn: string[] }[];
       await route.fulfill({ response, json: requests.map((request) => ({ ...request, waitingOn: [] })) });
@@ -105,7 +106,7 @@ for (const unavailable of [false, true]) {
       ? "Could not load your assigned supervisor. Your request will still be available to your assigned supervisors and admins."
       : "No supervisor assigned. An admin can review your request.");
     await expect(tools.getByRole("button", { name: "Send for approval", exact: true })).toBeEnabled();
-    if (!unavailable) await expect(tools.getByRole("listitem").filter({ hasText: "Missed shift: PENDING" }).first())
+    if (!unavailable) await expect(tools.getByRole("listitem").filter({ hasText: "Missed shift · Pending review" }).first())
       .toContainText("Waiting for an admin’s approval. No supervisor is assigned.");
     await expectAccessible(page);
   });
@@ -146,7 +147,7 @@ test("either of a student's supervisors can approve a correction, and the to-do 
 
 test("any admin can approve a correction", async ({ page }, testInfo) => {
   const reason = `Forgot to clock in (${testInfo.project.name} admin)`;
-  await requestMissedShift(page, reason, 4);
+  const approvedRequest = await requestMissedShift(page, reason, 4);
 
   const admin = page;
   await switchUser(admin, ACCOUNTS.ADMIN);
@@ -167,9 +168,9 @@ test("any admin can approve a correction", async ({ page }, testInfo) => {
 
   await switchUser(page, PEOPLE.LIZ);
   await openStudentCategory(page, "Correction Requests");
-  const approvedRequest = page.locator(".student-time-tools").getByRole("listitem").filter({ hasText: reason });
-  await expect(approvedRequest).toContainText("Missed shift: APPROVED");
-  await expect(approvedRequest).toContainText("Reviewed by Renee");
+  const updates = page.getByRole("region", { name: "Time request updates" });
+  await expect(updates.getByRole("listitem").filter({ hasText: "Time correction approved" }).first()).toContainText("Reviewed by Renee");
+  await expect(approvedRequest).toHaveCount(0);
   await expectAccessible(page);
 });
 

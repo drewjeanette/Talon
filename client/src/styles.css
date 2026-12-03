@@ -357,9 +357,6 @@ html[data-role="login"] .site-footer a {
 textarea { width:100%; min-height:84px; padding:.55rem; border:1px solid var(--border); border-radius:4px; font:inherit; resize:vertical; }
 .student-time-tools h3,.approval-queue h3 { margin:.9rem 0 .35rem; color:var(--tt-purple-dark); }
 .student-pay-rate { padding:.7rem .85rem; border-left:4px solid var(--tt-gold); border-radius:4px; background:#f5f0fb; }
-.correction-history ul { display:grid; gap:.65rem; margin:.5rem 0 0; padding:0; list-style:none; }
-.correction-history li { display:grid; gap:.15rem; padding:.7rem .8rem; border:1px solid var(--border); border-radius:6px; }
-.correction-history li span { font-size:.9rem; }
 .rejected-time { margin:1rem 0; }
 .rejected-time ul { display:grid; gap:.75rem; padding:0; list-style:none; }
 .rejected-time li { display:grid; gap:.5rem; padding:1rem; border:1px solid var(--border); border-left:4px solid var(--tt-gold); border-radius:8px; overflow-wrap:anywhere; }
@@ -700,7 +697,7 @@ th.numeric,td.numeric { text-align:right; font-variant-numeric:tabular-nums; whi
 .stub-flag--open { border-left-color:#8a6100; background:#fff8dc; }
 .pay-stubs__download { min-height:36px; padding:.4rem .75rem; }
 .pay-rate-row__meta { display:block; color:var(--text-muted,#625c6b); font-size:.82rem; font-weight:500; }
-.correction-history__waiting,.timecard-waiting { color:#6b4a00; font-weight:650; }
+.timecard-waiting { color:#6b4a00; font-weight:650; }
 .user-management__supervisors { grid-column:1 / -1; }
 .user-management__search { margin-top:1.25rem; max-width:520px; }
 .student-comparison__grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:1rem; }

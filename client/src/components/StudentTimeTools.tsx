@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { api, ApiError } from "../api/client";
-import { notifyWorkChanged, useWorkChanged, waitingFor } from "../lib/work";
+import { notifyWorkChanged, useWorkChanged } from "../lib/work";
 import { DateField } from "./DateField";
 import type { Job } from "./ClockWidget";
 
@@ -17,13 +17,11 @@ interface CorrectionRequest {
   timeEntryId: number | null;
   requestedClockIn: string;
   requestedClockOut: string;
-  reason: string;
   status: "PENDING" | "APPROVED" | "REJECTED";
-  reviewerName: string | null;
-  reviewerReason: string | null;
   waitingOn: string[];
-  createdAt: string;
 }
+
+const shiftDate = new Intl.DateTimeFormat("en-US", { timeZone: "America/Chicago", dateStyle: "medium", timeStyle: "short" });
 
 function toLocalInput(value: string): string {
   const date = new Date(value);
@@ -46,9 +44,10 @@ export function StudentTimeTools({ entries, onSubmitted }: { entries: TimeEntryO
   const [supervisorsError, setSupervisorsError] = useState(false);
   const [resolving, setResolving] = useState<number | null>(null);
   const rejectedEntries = entries.filter(entry => entry.needsCorrection);
+  const pendingRequests = requests.filter(request => request.status === "PENDING");
 
   async function loadRequests() {
-    const data = await api.get<CorrectionRequest[]>("/timeclock/correction-requests/mine");
+    const data = await api.get<CorrectionRequest[]>("/timeclock/correction-requests/mine?status=PENDING");
     setRequests(data);
     return data;
   }
@@ -226,22 +225,20 @@ export function StudentTimeTools({ entries, onSubmitted }: { entries: TimeEntryO
         </div>
       </form>}
       <p className="status-message" role="status" aria-live="polite">{message}</p>
-      {requests.length > 0 && <div className="correction-history">
-        <h3>Correction requests</h3>
-        <ul>
-          {requests.map((request) => <li key={request.id}>
-            <strong>{request.timeEntryId ? "Shift correction" : "Missed shift"}: {request.status}</strong>
-            <span>{new Date(request.requestedClockIn).toLocaleString()} – {new Date(request.requestedClockOut).toLocaleString()}</span>
-            <span>Reason: {request.reason}</span>
-            {request.status === "PENDING" && <span className="correction-history__waiting">{request.waitingOn.length === 1
+      {pendingRequests.length > 0 && <section className="pending-corrections" aria-labelledby="pending-corrections-heading">
+        <h3 id="pending-corrections-heading">Pending corrections</h3>
+        <ul aria-label="Pending corrections">
+          {pendingRequests.map((request) => <li key={request.id}>
+            <span><strong>{request.timeEntryId ? "Shift correction" : "Missed shift"}</strong> · Pending review</span>
+            <span><time dateTime={request.requestedClockIn}>{shiftDate.format(new Date(request.requestedClockIn))}</time>
+              {" – "}<time dateTime={request.requestedClockOut}>{shiftDate.format(new Date(request.requestedClockOut))}</time> CT</span>
+            <span className="pending-corrections__approvers">{request.waitingOn.length === 1
               ? `Waiting for ${request.waitingOn[0]}’s approval.`
               : request.waitingOn.length > 1 ? `Waiting for approval from ${request.waitingOn.join(", ")}. Any assigned supervisor can approve.`
-              : "Waiting for an admin’s approval. No supervisor is assigned."} · pending {waitingFor(request.createdAt)}</span>}
-            {request.reviewerName && <span>Reviewed by {request.reviewerName}</span>}
-            {request.reviewerReason && <span>Supervisor response: {request.reviewerReason}</span>}
+              : "Waiting for an admin’s approval. No supervisor is assigned."}</span>
           </li>)}
         </ul>
-      </div>}
+      </section>}
     </section>
   );
 }

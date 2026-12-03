@@ -64,7 +64,8 @@ for (const theme of ["light", "dark"] as const) {
     await form.getByRole("button", { name: "Send for approval", exact: true }).click();
     await expect(todos.locator(".work-queue__count")).toHaveText("1");
     await expect(rejected.getByRole("listitem")).toHaveCount(1);
-    await expect(category.locator(".correction-history")).toContainText("PENDING");
+    const pending = category.getByRole("list", { name: "Pending corrections" });
+    await expect(pending).toContainText("Pending review");
     await expectAccessible(page);
 
     // A denied correction needs action again instead of hiding it permanently.
@@ -74,8 +75,12 @@ for (const theme of ["light", "dark"] as const) {
     await expect(todos.locator(".work-queue__count")).toHaveText("2");
     await expect(rejected.getByRole("listitem")).toHaveCount(2);
 
-    await expect(category.locator(".correction-history")).toContainText("Shift correction: REJECTED");
-    await expect(category.locator(".correction-history")).toContainText("Check the times again.");
+    await expect(pending).toHaveCount(0);
+    const update = page.getByRole("region", { name: "Time request updates" }).getByRole("listitem")
+      .filter({ hasText: "Time correction denied" });
+    await expect(update).toContainText("Check the times again.");
+    await update.getByRole("button", { name: "Open Correction Requests" }).click();
+    await expect(page.locator("#time-help-heading")).toBeFocused();
 
     // A failed save keeps the work visible and lets the student retry.
     await page.route("**/acknowledge-rejection", route => route.fulfill({ status: 503, json: { error: "Try again later." } }));
