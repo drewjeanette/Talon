@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { api, ApiError } from "../api/client";
+import { useAuth } from "../context/AuthContext";
 import { downloadBlob } from "../lib/work";
 
 interface PayStub {
@@ -17,6 +18,8 @@ const date = (value: string) => new Date(value).toLocaleDateString();
 
 /** The signed-in person's own pay stubs: a plain list to view or download. No review actions. */
 export function PayStubList() {
+  const { user } = useAuth();
+  const isSupervisor = user?.role === "SUPERVISOR";
   const [stubs, setStubs] = useState<PayStub[]>([]);
   const [message, setMessage] = useState("");
 
@@ -37,6 +40,7 @@ export function PayStubList() {
   return (
     <section aria-labelledby="paystubs-heading" className="card pay-stubs">
       <h2 id="paystubs-heading" tabIndex={-1}>My Pay Stubs</h2>
+      {isSupervisor && stubs.some(stub => stub.hourlyRate === null) && <p>Salary stubs show the originally recorded amounts.</p>}
       <div className="table-scroll" role="region" aria-label="Pay stub history" tabIndex={0}>
         <table>
           <caption className="sr-only">Pay stub history</caption>
@@ -62,7 +66,7 @@ export function PayStubList() {
               <tr key={stub.id}>
                 <td>{date(stub.payPeriod.startDate)} – {date(stub.payPeriod.endDate)}</td>
                 <td>{date(stub.payPeriod.payDate)}</td>
-                <td>{stub.hourlyRate === null ? "Salary" : `$${stub.hourlyRate}`}</td>
+                <td>{stub.hourlyRate === null ? "Salary" : isSupervisor ? `Hourly · $${stub.hourlyRate}/hr` : `$${stub.hourlyRate}`}</td>
                 <td className="numeric">{stub.regularHours}</td>
                 <td className="numeric">{stub.overtimeHours}</td>
                 <td className="numeric">${stub.grossPay}</td>

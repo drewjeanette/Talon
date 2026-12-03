@@ -1,12 +1,13 @@
 import { readFileSync } from "node:fs";
 import { test, expect } from "@playwright/test";
-import { ACCOUNTS, PEOPLE, expectAccessible, latestEmailLink, openAdminTool, openStudentCategory, pickPerson, signInToDashboard, switchUser } from "./helpers";
+import { ACCOUNTS, PEOPLE, SEED_PASSWORD, expectAccessible, latestEmailLink, openAdminTool, openStudentCategory, openSupervisorTool, pickPerson, signInToDashboard, switchUser } from "./helpers";
 
 test("admin's own pay stubs are a plain list with a PDF download", async ({ page }) => {
   await signInToDashboard(page, ACCOUNTS.ADMIN);
   await openAdminTool(page, "My Pay Stubs");
   const mine = page.locator(".pay-stubs");
   await expect(mine.getByRole("row")).not.toHaveCount(1);
+  await expect(mine.getByRole("cell", { name: "Salary", exact: true }).first()).toBeVisible();
   await expect(mine.getByRole("button", { name: /Approve|Reject/ })).toHaveCount(0);
   const [download] = await Promise.all([page.waitForEvent("download"), mine.getByRole("button", { name: /Download PDF/ }).first().click()]);
   expect(download.suggestedFilename()).toMatch(/^paystub-.*\.pdf$/);
@@ -21,6 +22,71 @@ test("admin's own pay stubs are a plain list with a PDF download", async ({ page
   await expect(review.getByRole("rowheader", { name: /Sophia \(Sophie\) Wells/ }).first()).toBeVisible();
   await expect(review.getByRole("rowheader", { name: /Renee Admin/ })).toHaveCount(0);
   await expect(review.getByRole("rowheader", { name: /Sabrina Supervisor/ })).toHaveCount(0);
+  await expectAccessible(page);
+});
+
+test("supervisor stubs show hourly pay calculated from approved time", async ({ page, request }, testInfo) => {
+  test.setTimeout(90_000);
+  async function headers(email: string) {
+    const login = await request.post("/api/auth/login", { data: { email, password: SEED_PASSWORD } });
+    expect(login.ok()).toBe(true);
+    return { Authorization: `Bearer ${(await login.json()).accessToken}` };
+  }
+  const admin = await headers(ACCOUNTS.ADMIN);
+  const supervisor = await headers(ACCOUNTS.SUPERVISOR);
+  const me = await request.get("/api/auth/me", { headers: supervisor });
+  expect(me.ok()).toBe(true);
+  const { id } = await me.json();
+  expect((await request.patch(`/api/users/${id}`, { headers: supervisor, data: { hourlyRate: 22.5 } })).status()).toBe(403);
+  expect((await request.post("/api/users", { headers: admin, data: {
+    email: "salary-supervisor@tntech.edu", firstName: "Salary", lastName: "Test", role: "SUPERVISOR", payType: "MONTHLY", annualSalary: 58_000,
+  } })).status()).toBe(400);
+
+  try {
+    await signInToDashboard(page, ACCOUNTS.ADMIN);
+    await openAdminTool(page, "User Management");
+    await page.getByRole("button", { name: "Edit Sabrina Supervisor", exact: true }).click();
+    const edit = page.getByRole("row").filter({ has: page.getByRole("rowheader", { name: "Sabrina Supervisor", exact: true }) });
+    const hourlyRate = edit.getByLabel("Hourly rate ($)");
+    await expect(hourlyRate).toHaveValue("18.00");
+    await expectAccessible(page);
+    await hourlyRate.fill("22.50");
+    await edit.getByRole("button", { name: "Save changes" }).click();
+    await expect(page.getByText("Saved changes for Sabrina Supervisor.")).toBeVisible();
+
+    const month = testInfo.project.name === "desktop" ? "01" : "03";
+    const newPeriod = await request.post("/api/payroll/periods", { headers: admin, data: {
+      type: "MONTHLY", startDate: `2040-${month}-01T00:00:00Z`, endDate: `2040-${month}-31T23:59:59Z`, payDate: `2040-${month}-31T00:00:00Z`,
+    } });
+    expect(newPeriod.ok()).toBe(true);
+    const periodId = (await newPeriod.json()).id;
+    const clockIn = await request.post("/api/timeclock/clock-in", { headers: supervisor, data: {} });
+    expect(clockIn.ok()).toBe(true);
+    const entryId = (await clockIn.json()).id;
+    expect((await request.post("/api/timeclock/clock-out", { headers: supervisor })).ok()).toBe(true);
+    expect((await request.patch(`/api/timeclock/${entryId}/correct`, { headers: admin, data: {
+      clockIn: `2040-${month}-02T15:00:00Z`, clockOut: `2040-${month}-02T18:00:00Z`,
+    } })).ok()).toBe(true);
+    expect((await request.patch(`/api/timeclock/${entryId}/decision`, { headers: admin, data: { status: "APPROVED" } })).ok()).toBe(true);
+    expect((await request.post(`/api/payroll/periods/${periodId}/generate`, { headers: admin })).ok()).toBe(true);
+
+    await switchUser(page, ACCOUNTS.SUPERVISOR);
+    await openSupervisorTool(page, "My Pay Stubs");
+    const mine = page.getByRole("region", { name: "Pay stub history" });
+    const newStub = mine.getByRole("row").filter({ hasText: "Hourly · $22.50/hr" }).first();
+    await expect(newStub.getByRole("cell", { name: "3.00", exact: true })).toBeVisible();
+    await expect(newStub.getByRole("cell", { name: "$67.50", exact: true })).toBeVisible();
+    await expect(mine.getByRole("cell", { name: "Salary", exact: true })).toHaveCount(0);
+    await expectAccessible(page);
+
+    await switchUser(page, PEOPLE.SECOND_SUPERVISOR);
+    await openSupervisorTool(page, "My Pay Stubs");
+    const seededStub = mine.getByRole("row").filter({ hasText: "$960.00" });
+    await expect(seededStub).toContainText("Hourly · $20.00/hr");
+    await expectAccessible(page);
+  } finally {
+    expect((await request.patch(`/api/users/${id}`, { headers: admin, data: { hourlyRate: 18 } })).ok()).toBe(true);
+  }
 });
 
 test("a student downloads their pay stub as a PDF", async ({ page }) => {
@@ -28,6 +94,7 @@ test("a student downloads their pay stub as a PDF", async ({ page }) => {
   await openStudentCategory(page, "Pay Stubs");
   const mine = page.locator(".pay-stubs");
   await expect(mine.getByRole("cell", { name: "$592.25" })).toBeVisible();
+  await expect(mine.getByRole("cell", { name: "$11.50", exact: true }).first()).toBeVisible();
   const [download] = await Promise.all([page.waitForEvent("download"), mine.getByRole("button", { name: /Download PDF/ }).first().click()]);
   expect(readFileSync(await download.path()).subarray(0, 5).toString()).toBe("%PDF-");
   await expectAccessible(page);

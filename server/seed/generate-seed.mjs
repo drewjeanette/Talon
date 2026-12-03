@@ -71,9 +71,9 @@ const ACCOUNTS = [
 
 const people = [
   { id: 1, email: "admin", firstName: "Renee", lastName: "Admin", role: "ADMIN", payType: "MONTHLY", salary: 6_500_000, dept: "CSC" },
-  { id: 2, email: "supervisor", firstName: "Sabrina", lastName: "Supervisor", role: "SUPERVISOR", payType: "MONTHLY", salary: 5_800_000, dept: "CSC" },
+  { id: 2, email: "supervisor", firstName: "Sabrina", lastName: "Supervisor", role: "SUPERVISOR", payType: "MONTHLY", rate: 1800, dept: "CSC" },
   { id: 3, email: "student", firstName: "Chris", lastName: "Student", role: "STUDENT", payType: "BIWEEKLY", rate: 1150, dept: "CSC", account: 1, supervisors: [2] },
-  { id: 4, email: "supervisor2@tntech.edu", firstName: "Marcus", lastName: "Reyes", role: "SUPERVISOR", payType: "MONTHLY", salary: 6_100_000, dept: "MATH" },
+  { id: 4, email: "supervisor2@tntech.edu", firstName: "Marcus", lastName: "Reyes", role: "SUPERVISOR", payType: "MONTHLY", rate: 2000, dept: "MATH" },
   { id: 5, email: "sophia.wells@tntech.edu", firstName: "Sophia", preferredName: "Sophie", lastName: "Wells", role: "STUDENT", payType: "BIWEEKLY", rate: 1150, dept: "CSC", account: 3, supervisors: [2] },
   { id: 6, email: "robert.hale@tntech.edu", firstName: "Robert", lastName: "Hale", role: "STUDENT", payType: "BIWEEKLY", rate: 1200, dept: "MATH", account: 2, supervisors: [4] },
   { id: 7, email: "christopher.lane@tntech.edu", firstName: "Christopher", lastName: "Lane", role: "STUDENT", payType: "BIWEEKLY", rate: 1200, dept: "MATH", account: 2, supervisors: [4] },
@@ -182,7 +182,7 @@ function shift(userId, day, startHour, hours, status = "APPROVED", account) {
     clockOut: clockIn + Math.round(hours * HOUR),
     status,
     account: account ?? person.account,
-    editedBy: status === "PENDING" ? null : person.supervisors[0],
+    editedBy: status === "PENDING" ? null : person.supervisors?.[0] ?? 1,
   });
 }
 
@@ -197,9 +197,13 @@ shift(8, P + 1 * DAY, 14, 6); shift(8, P + 3 * DAY, 14, 6); shift(8, P + 9 * DAY
 shift(10, P + 2 * DAY, 15, 5); shift(10, P + 9 * DAY, 15, 5);
 shift(11, P + 1 * DAY, 19, 4); shift(11, P + 8 * DAY, 19, 4);
 
-// Previous month for the monthly-paid student.
+// Previous month for hourly supervisors and the monthly-paid student.
 const previousMonthStart = monthStart(-1);
 for (let week = 0; week < 4; week++) {
+  for (const day of [1, 3]) {
+    shift(2, previousMonthStart + (week * 7 + day) * DAY, 14, 5);
+    shift(4, previousMonthStart + (week * 7 + day) * DAY, 14, 6);
+  }
   shift(9, previousMonthStart + (week * 7 + 1) * DAY, 15, 6);
   shift(9, previousMonthStart + (week * 7 + 3) * DAY, 15, 6);
 }
@@ -226,7 +230,7 @@ lines.push("", "-- Time entries");
 for (const e of entries) {
   const rejection = e.status === "REJECTED" ? q("Clock-out was left running past the end of your shift.") : "NULL";
   lines.push(
-    `INSERT INTO time_entries (id, user_id, clock_in, clock_out, source, status, job_id, charge_account_id, edited_by_id, rejection_reason, created_at, updated_at) VALUES (${e.id}, ${e.userId}, ${e.clockIn}, ${e.clockOut}, 'WEB', ${q(e.status)}, ${jobFor(e.userId, e.account).id}, ${e.account}, ${e.editedBy ?? "NULL"}, ${rejection}, ${e.clockIn}, ${e.status === "PENDING" ? e.clockOut : e.clockOut + 4 * HOUR});`
+    `INSERT INTO time_entries (id, user_id, clock_in, clock_out, source, status, job_id, charge_account_id, edited_by_id, rejection_reason, created_at, updated_at) VALUES (${e.id}, ${e.userId}, ${e.clockIn}, ${e.clockOut}, 'WEB', ${q(e.status)}, ${jobFor(e.userId, e.account)?.id ?? "NULL"}, ${e.account ?? "NULL"}, ${e.editedBy ?? "NULL"}, ${rejection}, ${e.clockIn}, ${e.status === "PENDING" ? e.clockOut : e.clockOut + 4 * HOUR});`
   );
 }
 
@@ -270,7 +274,7 @@ function stubFor(person, period) {
     regular += Math.min(minutes, 40 * 60);
     overtime += Math.max(minutes - 40 * 60, 0);
   }
-  if (period.type === "MONTHLY" && person.salary) {
+  if (period.type === "MONTHLY" && person.role !== "SUPERVISOR" && person.salary) {
     const gross = Math.round(person.salary / 12);
     return { regular, overtime, rate: null, regularPay: gross, overtimePay: 0 };
   }

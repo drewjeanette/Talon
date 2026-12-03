@@ -138,8 +138,12 @@ const createUserSchema = z
     hourlyRate: z.number().positive().optional(),
     annualSalary: z.number().positive().optional(),
   })
-  .refine((d) => (d.payType === "BIWEEKLY" ? d.hourlyRate !== undefined : d.hourlyRate !== undefined || d.annualSalary !== undefined), {
+  .refine((d) => d.role === "SUPERVISOR" || (d.payType === "BIWEEKLY" ? d.hourlyRate !== undefined : d.hourlyRate !== undefined || d.annualSalary !== undefined), {
     message: "Biweekly employees need an hourly rate; monthly employees need an hourly rate or an annual salary.",
+  }).refine((d) => d.role !== "SUPERVISOR" || (
+    hourlyRateSchema.shape.hourlyRate.safeParse(d.hourlyRate).success && d.annualSalary === undefined
+  ), {
+    message: "Supervisors need a valid hourly rate and cannot be assigned an annual salary.",
   });
 
 /** Rejects ids that are not active supervisors, so a student can't be assigned to another student. */
@@ -196,6 +200,7 @@ const updateUserSchema = z.object({
   preferredName: z.string().trim().max(60).nullable().optional(),
   departmentId: z.number().int().nullable().optional(),
   supervisorIds: z.array(z.number().int()).max(20).optional(),
+  hourlyRate: hourlyRateSchema.shape.hourlyRate.optional(),
 }).strict();
 
 /** Admin edits to a person's job details and supervisor assignments. */
@@ -207,7 +212,10 @@ userRoutes.patch("/:id", requireRole("ADMIN"), async (c) => {
   const target = await db.query.users.findFirst({ where: eq(users.id, id) });
   if (!target) throw new HTTPException(404, { message: "User not found." });
 
-  const { supervisorIds, ...fields } = data;
+  const { supervisorIds, hourlyRate, ...fields } = data;
+  if (hourlyRate !== undefined && target.role !== "SUPERVISOR") {
+    throw new HTTPException(422, { message: "This form sets hourly rates for supervisors only." });
+  }
   if (supervisorIds !== undefined) {
     if (target.role !== "STUDENT") throw new HTTPException(422, { message: "Only students have supervisors." });
     const unique = [...new Set(supervisorIds)].filter((supervisorId) => supervisorId !== id);
@@ -217,10 +225,11 @@ userRoutes.patch("/:id", requireRole("ADMIN"), async (c) => {
       ...unique.map((supervisorId) => db.insert(studentSupervisors).values({ studentId: id, supervisorId })),
     ]);
   }
-  if (Object.keys(fields).length) {
+  if (Object.keys(fields).length || hourlyRate !== undefined) {
     await db.update(users).set({
       ...fields,
       ...(fields.preferredName !== undefined ? { preferredName: fields.preferredName || null } : {}),
+      ...(hourlyRate !== undefined ? { hourlyRateCents: dollarsToCents(hourlyRate), annualSalaryCents: null } : {}),
       updatedAt: new Date(),
     }).where(eq(users.id, id));
   }

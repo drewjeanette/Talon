@@ -13,6 +13,7 @@ interface OrgUser {
   preferredName: string | null;
   role: "STUDENT" | "SUPERVISOR" | "ADMIN";
   payType: "BIWEEKLY" | "MONTHLY";
+  hourlyRate: string | null;
   isActive: boolean;
   department: { id: number; name: string; code: string } | null;
   chargeAccount: { id: number; code: string; name: string } | null;
@@ -39,6 +40,11 @@ interface EditDraft {
   preferredName: string;
   departmentId: string;
   supervisorIds: number[];
+  hourlyRate: string;
+}
+
+function usesHourlyRate(role: OrgUser["role"], payType: OrgUser["payType"]) {
+  return role !== "ADMIN" || payType === "BIWEEKLY";
 }
 
 export function UserManagement() {
@@ -61,6 +67,7 @@ export function UserManagement() {
   const [chargeAccountId, setChargeAccountId] = useState("");
   const [supervisorIds, setSupervisorIds] = useState<number[]>([]);
   const [rate, setRate] = useState("");
+  const isHourly = usesHourlyRate(role, payType);
   const [jobTitle, setJobTitle] = useState("");
   const [newJob, setNewJob] = useState({ title: "", chargeAccountId: "" });
 
@@ -109,7 +116,7 @@ export function UserManagement() {
         jobTitle: role === "STUDENT" && jobTitle.trim() ? jobTitle.trim() : undefined,
         supervisorIds: role === "STUDENT" ? supervisorIds : undefined,
       };
-      if (payType === "BIWEEKLY" || role === "STUDENT") payload.hourlyRate = Number(rate);
+      if (isHourly) payload.hourlyRate = Number(rate);
       else payload.annualSalary = Number(rate);
 
       const result = await api.post<{ email: string; tempPassword: string }>("/users", payload);
@@ -134,6 +141,7 @@ export function UserManagement() {
       preferredName: user.preferredName ?? "",
       departmentId: user.department ? String(user.department.id) : "",
       supervisorIds: user.supervisors.map((supervisor) => supervisor.id),
+      hourlyRate: user.hourlyRate ?? "",
     });
     setNewJob({ title: "", chargeAccountId: "" });
     setMessage(null);
@@ -172,6 +180,8 @@ export function UserManagement() {
         preferredName: draft.preferredName.trim() || null,
         departmentId: draft.departmentId ? Number(draft.departmentId) : null,
         ...(user.role === "STUDENT" ? { supervisorIds: draft.supervisorIds } : {}),
+        ...(user.role === "SUPERVISOR" && draft.hourlyRate && draft.hourlyRate !== user.hourlyRate
+          ? { hourlyRate: Number(draft.hourlyRate) } : {}),
       });
       setMessage(`Saved changes for ${displayName({ ...user, preferredName: draft.preferredName })}.`);
       setEditingId(null);
@@ -265,7 +275,11 @@ export function UserManagement() {
         </div>
         <div className="form-row">
           <label htmlFor="new-role">Role</label>
-          <select id="new-role" value={role} onChange={(e) => setRole(e.target.value as typeof role)}>
+          <select id="new-role" value={role} onChange={(e) => {
+            const nextRole = e.target.value as typeof role;
+            if (usesHourlyRate(nextRole, payType) !== isHourly) setRate("");
+            setRole(nextRole);
+          }}>
             <option value="STUDENT">Student</option>
             <option value="SUPERVISOR">Supervisor</option>
             <option value="ADMIN">Admin</option>
@@ -273,9 +287,13 @@ export function UserManagement() {
         </div>
         <div className="form-row">
           <label htmlFor="new-paytype">Pay type</label>
-          <select id="new-paytype" value={payType} onChange={(e) => setPayType(e.target.value as typeof payType)}>
+          <select id="new-paytype" value={payType} onChange={(e) => {
+            const nextPayType = e.target.value as typeof payType;
+            if (usesHourlyRate(role, nextPayType) !== isHourly) setRate("");
+            setPayType(nextPayType);
+          }}>
             <option value="BIWEEKLY">Biweekly (hourly)</option>
-            <option value="MONTHLY">{role === "STUDENT" ? "Monthly (hourly)" : "Monthly (salary)"}</option>
+            <option value="MONTHLY">{role !== "ADMIN" ? "Monthly (hourly)" : "Monthly (salary)"}</option>
           </select>
         </div>
         <div className="form-row">
@@ -293,7 +311,7 @@ export function UserManagement() {
           <select id="new-account" value={chargeAccountId} onChange={(e) => setChargeAccountId(e.target.value)}>{accountOptions}</select>
         </div>
         <div className="form-row">
-          <label htmlFor="new-rate">{payType === "BIWEEKLY" || role === "STUDENT" ? "Starting hourly rate ($)" : "Annual salary ($)"}</label>
+          <label htmlFor="new-rate">{isHourly ? "Starting hourly rate ($)" : "Annual salary ($)"}</label>
           <input id="new-rate" type="number" min="0" step="0.01" value={rate} onChange={(e) => setRate(e.target.value)} required />
         </div>
         {role === "STUDENT" && (
@@ -338,6 +356,12 @@ export function UserManagement() {
                       <label htmlFor={`edit-dept-${u.id}`}>Home department</label>
                       <select id={`edit-dept-${u.id}`} value={draft.departmentId} onChange={(e) => setDraft({ ...draft, departmentId: e.target.value })}>{departmentOptions}</select>
                     </div>
+                    {u.role === "SUPERVISOR" && <div className="form-row">
+                      <label htmlFor={`edit-rate-${u.id}`}>Hourly rate ($)</label>
+                      <input id={`edit-rate-${u.id}`} type="number" min="0.01" max="1000" step="0.01" value={draft.hourlyRate}
+                        onChange={(e) => setDraft({ ...draft, hourlyRate: e.target.value })} />
+                      {!u.hourlyRate && <p className="form-help">Set the approved hourly rate before generating this supervisor’s payroll.</p>}
+                    </div>}
                     {u.role === "STUDENT" && (
                       <fieldset className="user-management__jobs">
                         <legend>Jobs</legend>
