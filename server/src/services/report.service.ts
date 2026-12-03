@@ -1,9 +1,10 @@
-import { and, eq, gte, inArray, lte, type SQL } from "drizzle-orm";
+import { and, desc, eq, gte, inArray, lte, sql, type SQL } from "drizzle-orm";
 import type { Db } from "../db/index.js";
 import { chargeAccounts, colleges, departments, payPeriods, payStubs, timeEntries, users } from "../db/schema.js";
 import { centsToDollarString, minutesToHourString } from "../lib/money.js";
 import { allocate, splitByAccount, type WorkedEntry } from "../lib/payroll-math.js";
-import { fullName } from "./access.service.js";
+import { timecardCalendar } from "../lib/timecard-calendar.js";
+import { fullName, supervisedStudentIds } from "./access.service.js";
 
 export type ReportScope = "DEPARTMENT" | "COLLEGE" | "ALL";
 
@@ -17,6 +18,39 @@ export interface ReportFilter {
   chargeAccountIds?: number[];
   /** People to include (any of). Also how supervisors are limited to their students. */
   employeeIds?: number[];
+}
+
+const dateLabel = (date: Date) => date.toISOString().slice(0, 10);
+const centralDay = new Intl.DateTimeFormat("sv-SE", { timeZone: "America/Chicago", year: "numeric", month: "2-digit", day: "2-digit" });
+
+export async function supervisorPayrollPeriods(db: Db, supervisorId: number) {
+  const assigned = supervisedStudentIds(db, supervisorId);
+  const stubCounts = db.select({ periodId: payStubs.payPeriodId, count: sql<number>`count(*)`.as("stub_count") })
+    .from(payStubs).where(inArray(payStubs.userId, assigned)).groupBy(payStubs.payPeriodId).as("stub_counts");
+  const [saved, entries] = await Promise.all([
+    db.select({
+      id: payPeriods.id, type: payPeriods.type, startDate: payPeriods.startDate, endDate: payPeriods.endDate,
+      reportRowCount: sql<number>`coalesce(${stubCounts.count}, 0)`,
+    }).from(payPeriods).leftJoin(stubCounts, eq(stubCounts.periodId, payPeriods.id))
+      .where(eq(payPeriods.type, "BIWEEKLY")).orderBy(desc(payPeriods.startDate), desc(payPeriods.id)),
+    db.selectDistinct({ clockIn: timeEntries.clockIn }).from(timeEntries)
+      .innerJoin(users, eq(users.id, timeEntries.userId))
+      .where(and(inArray(timeEntries.userId, assigned), eq(users.role, "STUDENT"), eq(users.payType, "BIWEEKLY"))),
+  ]);
+
+  const generated = saved.filter(period => period.reportRowCount > 0 && entries.some(({ clockIn }) =>
+    clockIn >= period.startDate && clockIn <= period.endDate));
+  // Calendar-only ranges add dates that have activity outside the generated payroll ranges.
+  const uncoveredDays = [...new Set(entries.filter(({ clockIn }) => !generated.some(period =>
+    clockIn >= period.startDate && clockIn <= period.endDate)).map(({ clockIn }) => centralDay.format(clockIn)))];
+  const activeCalendar = timecardCalendar(saved).filter(({ startDate, endDate }) => {
+    const start = dateLabel(startDate);
+    const end = dateLabel(endDate);
+    return uncoveredDays.some(day => day >= start && day <= end);
+  });
+  const periods = [...generated, ...saved.filter(period => period.reportRowCount === 0 && activeCalendar.some(dates =>
+    dateLabel(dates.startDate) === dateLabel(period.startDate) && dateLabel(dates.endDate) === dateLabel(period.endDate)))];
+  return { periods, timecardPeriods: activeCalendar };
 }
 
 /**
