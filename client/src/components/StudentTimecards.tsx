@@ -25,7 +25,7 @@ function TimecardTable({ entries, caption }: { entries: TimeEntry[]; caption: st
     <thead><tr>{showJob && <th scope="col">Job</th>}<th scope="col">Clock In</th><th scope="col">Clock Out</th><th scope="col">Hrs Worked</th><th scope="col">Status</th><th scope="col">Reviewed by</th></tr></thead>
     <tbody>
       {entries.length === 0 && <tr><td colSpan={showJob ? 6 : 5}>No time entries were recorded for this period.</td></tr>}
-      {entries.map((entry) => <tr key={entry.id} className={entry.clockOut ? undefined : "talon-live-entry"}>
+      {entries.map((entry) => <tr key={entry.id} id={`student-time-entry-${entry.id}`} className={entry.clockOut ? undefined : "talon-live-entry"}>
         {showJob && <td>{entry.jobTitle ?? "—"}</td>}
         <td>{new Date(entry.clockIn).toLocaleString(undefined, { timeZone: "America/Chicago" })}</td>
         <td>{entry.clockOut ? new Date(entry.clockOut).toLocaleString(undefined, { timeZone: "America/Chicago" }) : "In progress"}</td>

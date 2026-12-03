@@ -310,15 +310,16 @@ th:last-child { border-radius: 0 8px 8px 0; }
 
 .dashboard--student .timesheet { display:none !important; }
 .dashboard--student .pay-stubs { grid-column:1 / -1; order:4; border-top:5px solid var(--tt-purple); }
-.dashboard--student .clock-widget { grid-column:1 / -1; order:1; min-height:0; }
+.dashboard--student .clock-widget { grid-column:1 / -1; order:1; min-height:0; align-self:start; }
 @media (width > 900px) {
-  .dashboard--student .clock-widget:has(+ .student-todos) { grid-column:span 6; }
+  .dashboard--student .clock-widget:has(~ .student-time-notifications),
+  .dashboard--student .student-time-notifications { grid-column:span 6; }
 }
 .dashboard--student .clock-widget__actions { margin-top:0; }
 .dashboard--student .clock-widget .status-message:empty { margin:0; }
-.dashboard--student .student-todos { grid-column:span 6; order:2; margin:0; border-top:5px solid var(--tt-gold); }
+.dashboard--student .student-todos { grid-column:1 / -1; order:2; margin:0; border-top:5px solid var(--tt-gold); }
 .dashboard--student .dashboard-grid > .card { min-width:0; }
-.student-time-notifications { grid-column:1 / -1; order:0; border-top:5px solid var(--tt-gold); }
+.student-time-notifications { grid-column:1 / -1; order:1; border-top:5px solid var(--tt-gold); }
 .student-time-notifications ul { list-style:none; padding:0; margin:0; }
 .student-time-notifications li { padding:1rem 0; overflow-wrap:anywhere; }
 .student-time-notifications li + li { border-top:1px solid var(--border); }
@@ -376,13 +377,10 @@ th:last-child { border-radius: 0 8px 8px 0; }
   outline:3px solid var(--focus);
   outline-offset:2px;
 }
-.correction-history { margin-top:1.25rem; }
-.correction-history h3 { color:#111; font-weight:850; }
-.correction-history ul { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr)); gap:.8rem; margin:0; padding:0; list-style:none; }
-.correction-history li { display:grid; gap:.35rem; padding:.9rem 1rem; border:1px solid #cabde0; border-left:5px solid var(--tt-purple); border-radius:12px; background:#fff; box-shadow:0 4px 14px #33205a10; }
-.correction-history li:nth-child(even) { border-left-color:var(--tt-gold); }
-.correction-history li strong { color:#111; font-weight:900; }
-.correction-history li span { color:#111; font-weight:700; }
+.pending-corrections { margin-top:1rem; }
+.pending-corrections ul { margin:0; padding:0; list-style:none; }
+.pending-corrections li { display:flex; flex-wrap:wrap; gap:.15rem .75rem; padding:.55rem 0; border-top:1px solid var(--border); overflow-wrap:anywhere; }
+.pending-corrections__approvers { flex-basis:100%; font-size:.9rem; }
 @media(max-width:900px){.dashboard--student .student-todos,.dashboard--student .pay-stubs,.talon-current-timecard,.talon-student-paystubs,.talon-past-timecards{grid-column:1 / -1}}
 @media(max-width:600px){.talon-timecards__header{align-items:flex-start;flex-direction:column}.talon-timecard summary{padding:.8rem}.talon-timecard .table-scroll{padding:.15rem .7rem .65rem}}
 
@@ -422,12 +420,8 @@ html[data-theme="dark"] .talon-timecard summary { background:var(--tt-purple-sof
 html[data-theme="dark"] .talon-timecard summary:hover,
 html[data-theme="dark"] .talon-live-entry { background:#372a4b; }
 html[data-theme="dark"] .student-todos .work-queue__open,
-html[data-theme="dark"] .student-time-tools form,
-html[data-theme="dark"] .correction-history li { background:#181124; border-color:#6f5b8e; box-shadow:0 8px 18px #07030d52; }
+html[data-theme="dark"] .student-time-tools form { background:#181124; border-color:#6f5b8e; box-shadow:0 8px 18px #07030d52; }
 html[data-theme="dark"] .student-todos .work-queue__open:hover:not(:disabled) { background:#2e2340; border-color:var(--tt-gold); }
 html[data-theme="dark"] .student-time-tools form h3,
 html[data-theme="dark"] .student-time-tools form p,
-html[data-theme="dark"] .student-time-tools label,
-html[data-theme="dark"] .correction-history h3,
-html[data-theme="dark"] .correction-history li strong,
-html[data-theme="dark"] .correction-history li span { color:var(--text); }
+html[data-theme="dark"] .student-time-tools label { color:var(--text); }

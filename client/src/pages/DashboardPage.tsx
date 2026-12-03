@@ -111,11 +111,11 @@ export function DashboardPage() {
       {(user.role === "STUDENT" || (user.role === "ADMIN" && adminSection)) && <div className="dashboard-grid">
         {user.role === "STUDENT" && (
           <>
-            <StudentTimeNotifications />
             <ClockWidget onChange={loadEntries} />
+            <StudentTimeNotifications />
             {user.role === "STUDENT" && <WorkQueue title="To-Dos" className="card student-todos" onOpen={openStudentTodo} hideWhenEmpty />}
             {user.role === "STUDENT" && <StudentTimecards entries={entries} />}
-            <StudentCategory title="Correction Requests" description="Resolve rejected time, fix a missed punch, and view your requests." className="student-category--corrections">
+            <StudentCategory title="Correction Requests" description="Resolve rejected time, fix a missed punch, and check pending corrections." className="student-category--corrections">
               <StudentTimeTools entries={entries} onSubmitted={loadEntries} />
             </StudentCategory>
           </>

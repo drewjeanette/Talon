@@ -402,10 +402,12 @@ timeclockRoutes.post("/correction-requests", async (c) => {
 
 timeclockRoutes.get("/correction-requests/mine", async (c) => {
   const db = getDb(c.env.DB);
-  const requests = await db.select().from(timeEntryChangeRequests)
-    .where(eq(timeEntryChangeRequests.userId, c.get("user").id))
-    .orderBy(desc(timeEntryChangeRequests.createdAt))
-    .limit(50);
+  const pendingOnly = c.req.query("status") === "PENDING";
+  const ownsRequest = eq(timeEntryChangeRequests.userId, c.get("user").id);
+  const query = db.select().from(timeEntryChangeRequests)
+    .where(pendingOnly ? and(ownsRequest, eq(timeEntryChangeRequests.status, "PENDING")) : ownsRequest)
+    .orderBy(desc(timeEntryChangeRequests.createdAt), desc(timeEntryChangeRequests.id));
+  const requests = pendingOnly ? await query : await query.limit(50);
 
   const reviewerIds = [...new Set(requests.map((request) => request.reviewerId).filter((id): id is number => id !== null))];
   const reviewers = reviewerIds.length
@@ -513,7 +515,10 @@ timeclockRoutes.patch("/correction-requests/:id/decision", requireRole("SUPERVIS
     updatedAt: new Date(),
   } as const;
 
-  const notice = () => db.insert(notifications).values(decisionNotice(request.userId, me.id, "correction", body.status, request.requestedClockIn, body.reviewerReason));
+  const notice = (action?: string | ReturnType<typeof sql>) => db.insert(notifications).values({
+    ...decisionNotice(request.userId, me.id, "correction", body.status, request.requestedClockIn, body.reviewerReason),
+    action,
+  });
 
   if (body.status === "APPROVED") {
     const entryValues = {
@@ -531,13 +536,14 @@ timeclockRoutes.patch("/correction-requests/:id/decision", requireRole("SUPERVIS
       await db.batch([
         db.update(timeEntries).set(entryValues).where(and(eq(timeEntries.id, request.timeEntryId), eq(timeEntries.userId, request.userId))),
         db.update(timeEntryChangeRequests).set(review).where(eq(timeEntryChangeRequests.id, id)),
-        notice(),
+        notice(`time-entry:${request.timeEntryId}`),
       ]);
     } else {
       await db.batch([
         db.insert(timeEntries).values({ userId: request.userId, jobId: request.jobId, chargeAccountId: job?.chargeAccountId ?? owner.chargeAccountId, ...entryValues }),
+        // The new time entry is the immediately preceding insert in this batch.
+        notice(sql`'time-entry:' || last_insert_rowid()`),
         db.update(timeEntryChangeRequests).set(review).where(eq(timeEntryChangeRequests.id, id)),
-        notice(),
       ]);
     }
   } else {

@@ -8,9 +8,9 @@ for (const theme of ["light", "dark"] as const) {
     await page.route("**/api/notifications/todos", route => route.fulfill({ json: [{
       key: "rejected-time", label: "Fix rejected time", detail: "Send a correction for rejected time.", count: 1, target: "time", since: null,
     }] }));
-    await page.route("**/api/timeclock/correction-requests/mine", route => route.fulfill({ json: [1, 2].map(id => ({
+    await page.route(/\/api\/timeclock\/correction-requests\/mine\?status=PENDING$/, route => route.fulfill({ json: ["PENDING", "PENDING", "APPROVED", "REJECTED"].map((status, id) => ({
       id, timeEntryId: null, requestedClockIn: "2026-10-20T14:00:00Z", requestedClockOut: "2026-10-20T16:00:00Z",
-      reason: `Missed shift ${id}`, status: "PENDING", reviewerName: null, reviewerReason: null,
+      reason: `Missed shift ${id}`, status, reviewerName: null, reviewerReason: null,
       waitingOn: ["Sabrina Supervisor"], createdAt: new Date().toISOString(),
     })) }));
     if (testInfo.project.name === "mobile") await page.setViewportSize({ width: 320, height: 900 });
@@ -42,7 +42,9 @@ for (const theme of ["light", "dark"] as const) {
     await page.keyboard.press("Tab");
     await expect(backToOverview).toBeFocused();
     const tools = page.locator(".student-time-tools");
-    await expect(tools.locator(".correction-history li")).toHaveCount(2);
+    const pending = tools.getByRole("list", { name: "Pending corrections" });
+    await expect(pending.getByRole("listitem")).toHaveCount(2);
+    await expect(pending.getByText(/Pending review/)).toHaveCount(2);
     await tools.getByRole("button", { name: "Fix a missed clock-in or clock-out" }).click();
     const reason = tools.getByLabel("Reason for the correction");
     await reason.fill("Draft correction to finish later");

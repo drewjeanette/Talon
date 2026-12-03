@@ -127,7 +127,7 @@ export function ClockWidget({ onChange }: { onChange?: () => void }) {
 
   return (
     <section aria-labelledby="clock-heading" className="card clock-widget">
-      <h2 id="clock-heading">Web Clock</h2>
+      <h2 id="clock-heading" tabIndex={-1}>Web Clock</h2>
       <p className="clock-widget__status">
         Status:{" "}
         <strong>{openEntry ? `Clocked in${openEntry.jobTitle && multipleJobs ? ` for ${openEntry.jobTitle}` : ""} since ${new Date(openEntry.clockIn).toLocaleTimeString()}` : "Clocked out"}</strong>

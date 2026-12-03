@@ -2,7 +2,7 @@ import { test, expect } from "@playwright/test";
 import { PEOPLE, SEED_PASSWORD, expectAccessible, mockAccountTheme } from "./helpers";
 
 for (const theme of ["light", "dark"] as const) {
-  test(`student dashboard keeps clock and to-dos compact in ${theme} mode`, async ({ page }, testInfo) => {
+  test(`student dashboard gives the clock full width when only to-dos are present in ${theme} mode`, async ({ page }, testInfo) => {
     test.setTimeout(60_000);
     await mockAccountTheme(page, theme);
     await page.clock.install({ time: new Date("2030-01-20T18:00:00Z") });
@@ -19,6 +19,7 @@ for (const theme of ["light", "dark"] as const) {
       })),
     }));
     let hasTodos = true;
+    await page.route("**/api/notifications", (route) => route.fulfill({ json: [] }));
     await page.route("**/api/notifications/todos", (route) => route.fulfill({ json: hasTodos ? [{
       key: "rejected-time", label: "Fix rejected time", count: 12, target: "time",
       detail: "12 time entries were rejected. Send a correction with the right times.", since: null,
@@ -41,16 +42,10 @@ for (const theme of ["light", "dark"] as const) {
       const clockBox = (await clock.boundingBox())!;
       const todoBox = (await todos.boundingBox())!;
       const timecardBox = (await timecard.boundingBox())!;
-      if (width === desktopWidth) {
-        expect(Math.abs(clockBox.y - todoBox.y)).toBeLessThan(1);
-        expect(Math.abs(clockBox.width - todoBox.width)).toBeLessThan(1);
-        expect(Math.abs(clockBox.height - todoBox.height)).toBeLessThan(1);
-        expect(clockBox.height).toBeLessThan(300);
-      } else {
-        expect(todoBox.y).toBeGreaterThanOrEqual(clockBox.y + clockBox.height);
-        expect(clockBox.width).toBeCloseTo(timecardBox.width, 0);
-        expect(todoBox.width).toBeCloseTo(timecardBox.width, 0);
-      }
+      if (width === desktopWidth) expect(clockBox.height).toBeLessThan(300);
+      expect(todoBox.y).toBeGreaterThanOrEqual(clockBox.y + clockBox.height);
+      expect(clockBox.width).toBeCloseTo(timecardBox.width, 0);
+      expect(todoBox.width).toBeCloseTo(timecardBox.width, 0);
       expect(timecardBox.y).toBeGreaterThanOrEqual(todoBox.y + todoBox.height);
       expect(timecardBox.width).toBeGreaterThanOrEqual(clockBox.width);
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
@@ -68,7 +63,7 @@ for (const theme of ["light", "dark"] as const) {
       await expectAccessible(page);
     }
 
-    // The clock expands when the last to-do clears, even without a page reload.
+    // Clearing to-dos leaves the clock full width without a reload.
     await page.setViewportSize({ width: desktopWidth, height: 900 });
     hasTodos = false;
     await page.evaluate(() => window.dispatchEvent(new Event("talon:work-changed")));

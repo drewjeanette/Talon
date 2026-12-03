@@ -86,10 +86,18 @@ for (const role of ["SUPERVISOR", "ADMIN"] as const) {
           expect(await otherNotices.json()).toEqual([]);
 
           const notices = await request.get("/api/notifications", { headers });
-          const items = await notices.json() as { id: number; title: string; body: string }[];
+          const items = await notices.json() as { id: number; title: string; action: string | null }[];
           expect(items.filter((item) => item.title === title)).toHaveLength(1);
           const newest = items[0];
           expect(newest.title).toBe(title);
+          if (kind === "correction" && decision === "approved") {
+            expect(newest.action).toMatch(/^time-entry:\d+$/);
+            const entry = page.locator(`#student-time-entry-${newest.action?.split(":")[1]}`);
+            await notice.getByRole("button", { name: "View timecard" }).click();
+            await expect(entry).toBeFocused();
+            await expect(entry).toContainText("APPROVED");
+            await expectAccessible(page);
+          }
           expect((await request.patch(`/api/notifications/${newest.id}`, { headers: otherHeaders, data: { dismissed: true } })).status()).toBe(404);
           await notice.getByRole("button", { name: `Dismiss ${title.toLowerCase()} update`, exact: true }).click();
           await expect(page.getByRole("status").filter({ hasText: "Time request update dismissed." })).toBeVisible();
