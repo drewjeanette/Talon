@@ -435,5 +435,6 @@ html[data-theme="dark"] .student-time-tools label { color:var(--text); }
 .dashboard--student .pay-stubs__download { white-space:normal; }
 @media (600px < width <= 900px) {
   .dashboard--student .table-scroll :is(th,td) { padding:.6rem .35rem; }
+  .dashboard--student .pay-stubs :is(th,td) { overflow-wrap:anywhere; }
   .dashboard--student .pay-stubs__download { padding:.5rem .6rem; }
 }

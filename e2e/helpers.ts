@@ -93,6 +93,23 @@ export async function openAdminTool(page: Page, title: string) {
   await expect(page.getByRole("heading", { level: 2, name: title, exact: true }).first()).toBeVisible();
 }
 
+/** Select the previous generated period from server/seed/generate-seed.mjs. */
+export async function selectSeededPayrollReport(page: Page, cycle: "BIWEEKLY" | "MONTHLY") {
+  const id = cycle === "BIWEEKLY" ? "3" : "4";
+  const report = page.locator(".payroll-report");
+  const picker = report.getByLabel("Pay period");
+  await expect(picker.locator(`option[value="${id}"]`)).toBeAttached();
+  if (await picker.inputValue() !== id) {
+    const loaded = page.waitForResponse(response => {
+      const url = new URL(response.url());
+      return url.pathname === "/api/reports/payroll" && url.searchParams.get("payPeriodId") === id;
+    });
+    await picker.selectOption(id);
+    expect((await loaded).ok()).toBe(true);
+  }
+  await expect(report.locator(".talon-report-status")).toContainText("report lines loaded");
+}
+
 /** Opens a focused supervisor category, returning to the overview if needed. */
 export async function openSupervisorTool(page: Page, title: string) {
   const category = page.locator(".supervisor-tool").filter({ has: page.locator(".supervisor-tool__title", { hasText: title }) });

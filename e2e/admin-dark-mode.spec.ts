@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { ACCOUNTS, expectAccessible, mockAccountTheme, openAdminTool, pickPerson, signInToDashboard } from "./helpers";
+import { ACCOUNTS, expectAccessible, mockAccountTheme, openAdminTool, pickPerson, selectSeededPayrollReport, signInToDashboard } from "./helpers";
 
 for (const theme of ["light", "dark"] as const) {
   test(`admin Back to Overview stays white on hover in ${theme} mode`, async ({ page }) => {
@@ -52,6 +52,7 @@ test("admin dark mode keeps notifications and every admin tool readable", async 
       await expectAccessible(page);
     }
     if (tool === "Generate Payroll and Pay Periods") {
+      await selectSeededPayrollReport(page, "BIWEEKLY");
       const report = page.locator(".payroll-report");
       await report.getByRole("checkbox", { name: "Compare Chris Student", exact: true }).check();
       await report.getByRole("checkbox", { name: "Compare Sophia (Sophie) Wells", exact: true }).check();
