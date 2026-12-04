@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import { goTo } from "../lib/goTo";
 import { ApprovalQueue } from "./ApprovalQueue";
 import { PayRateManager } from "./PayRateManager";
@@ -30,10 +30,11 @@ function Category({ id, title, description, icon, children, selected, onSelect, 
   );
 }
 
-export function SupervisorTools({ entries }: {
+export function SupervisorTools({ entries, selected, onSelect }: {
   entries: Parameters<typeof TimesheetTable>[0]["entries"];
+  selected: string | null;
+  onSelect: (id: string | null) => void;
 }) {
-  const [selected, setSelected] = useState<string | null>(null);
   const titles: Record<string, string> = {
     "supervisor-approvals": "Time Entry Approvals",
     "supervisor-stubs": "Student Pay Stubs",
@@ -43,20 +44,14 @@ export function SupervisorTools({ entries }: {
     "supervisor-my-time": "My Time Entries",
   };
   function selectCategory(id: string) {
-    setSelected(id);
-    goTo("#supervisor-section-heading");
+    onSelect(id);
+    goTo("#supervisor-section-heading", ".supervisor-section-bar");
   }
   function backToOverview() {
-    const previous = selected;
-    setSelected(null);
-    window.requestAnimationFrame(() => {
-      const trigger = document.getElementById(`${previous}-trigger`);
-      const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-      trigger?.scrollIntoView({ behavior: reducedMotion ? "auto" : "smooth", block: "nearest" });
-      trigger?.focus({ preventScroll: true });
-    });
+    onSelect(null);
+    goTo(`#${selected}-trigger`);
   }
-  const navigation = { selected, onSelect: selectCategory, onReveal: setSelected };
+  const navigation = { selected, onSelect: selectCategory, onReveal: onSelect };
   return (
     <section className="supervisor-tools" aria-label="Supervisor tools" data-selected={selected ?? undefined}>
       <h2 id="supervisor-tools-heading" hidden={selected !== null}>Supervisor Tools</h2>

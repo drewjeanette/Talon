@@ -1,6 +1,5 @@
-import { goToTodo } from "../lib/goTo";
 import { RoleCalendar } from "./RoleCalendar";
-import { WorkQueue } from "./WorkQueue";
+import { WorkQueue, type TodoItem } from "./WorkQueue";
 
 const ICONS = {
   check: <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5" /></svg>,
@@ -20,17 +19,17 @@ const TOOLS = [
 
 export type AdminToolKey = (typeof TOOLS)[number]["key"];
 
-export function AdminLaunchpad({ selected, onSelect }: { selected: AdminToolKey | null; onSelect: (key: AdminToolKey) => void }) {
+export function AdminLaunchpad({ selected, onSelect }: {
+  selected: AdminToolKey | null;
+  onSelect: (key: AdminToolKey, todo?: TodoItem) => void;
+}) {
   return (
     <section className="admin-launchpad" aria-label="Admin dashboard tools">
       <aside className="admin-work-panel">
         <WorkQueue
           title="Work to Do"
           className="work-queue--admin"
-          onOpen={(item) => {
-            onSelect(item.target === "approvals" ? "approvals" : "payroll");
-            goToTodo(item);
-          }}
+          onOpen={(item) => onSelect(item.target === "approvals" ? "approvals" : "payroll", item)}
         />
         <RoleCalendar role="admin" />
       </aside>
@@ -38,7 +37,7 @@ export function AdminLaunchpad({ selected, onSelect }: { selected: AdminToolKey 
         <h2 className="admin-panel-title">Admin Tools</h2>
         <div className="admin-tile-grid">
           {TOOLS.map((tool) => (
-            <button key={tool.key} type="button" className="admin-tile" aria-pressed={selected === tool.key} onClick={() => onSelect(tool.key)}>
+            <button id={`admin-${tool.key}-trigger`} key={tool.key} type="button" className="admin-tile" aria-pressed={selected === tool.key} onClick={() => onSelect(tool.key)}>
               <span className="admin-tile__icon">{ICONS[tool.icon]}</span>
               <span className="admin-tile__title">{tool.title}</span>
               <span className="admin-tile__description">{tool.description}</span>

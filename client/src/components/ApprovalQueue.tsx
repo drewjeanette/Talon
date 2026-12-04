@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { api, ApiError } from "../api/client";
 import { useAuth } from "../context/AuthContext";
 import { notifyWorkChanged, useWorkChanged, waitingFor } from "../lib/work";
@@ -30,6 +30,13 @@ interface PendingCorrection {
 }
 
 type RejectTarget = { kind: "entry" | "correction"; id: number } | null;
+
+function ApprovalCell({ label, children }: { label: string; children: ReactNode }) {
+  return <td role="cell">
+    <span className="approval-queue__cell-label" aria-hidden="true">{label}</span>
+    {children}
+  </td>;
+}
 
 export function ApprovalQueue({ active = true }: { active?: boolean }) {
   const { user } = useAuth();
@@ -158,13 +165,6 @@ export function ApprovalQueue({ active = true }: { active?: boolean }) {
     </>;
   }
 
-  function entryChargeAccount(entry: PendingEntry) {
-    return <td>
-      <span title={entry.chargeAccount?.name}>{entry.chargeAccount?.code ?? "Unassigned"}</span>
-      {entry.jobTitle && <small className="approval-queue__job">{entry.jobTitle}</small>}
-    </td>;
-  }
-
   function splitStudentPanel(student: Person) {
     const studentEntries = entries.filter((entry) => entry.user.id === student.id);
     const studentCorrections = corrections.filter((request) => request.user.id === student.id);
@@ -212,40 +212,43 @@ export function ApprovalQueue({ active = true }: { active?: boolean }) {
         </div>
       )}
       <h3>Clock entries</h3>
-      <div className="table-scroll" role="region" aria-label="Time entries awaiting approval" tabIndex={0}>
-        <table className="approval-queue__table">
+      <div role="region" aria-label="Time entries awaiting approval">
+        <table className="approval-queue__table" role="table">
           <colgroup><col className="approval-queue__employee-column" /><col className="approval-queue__time-column" /><col className="approval-queue__time-column" /><col className="approval-queue__detail-column" /><col className="approval-queue__status-column" /><col className="approval-queue__actions-column" /></colgroup>
           <caption className="sr-only">Time entries awaiting approval</caption>
-          <thead><tr><th scope="col">Employee</th><th scope="col">Clock In</th><th scope="col">Clock Out</th><th scope="col">Job Title</th><th scope="col">Status</th><th scope="col">Actions</th></tr></thead>
-          <tbody>
-            {shownEntries.length === 0 && <tr><td colSpan={6}>There are no regular time entries waiting for approval.</td></tr>}
-            {shownEntries.map((entry) => <tr key={entry.id}>
-              <th scope="row">{entry.user.fullName}</th>
-              <td>{new Date(entry.clockIn).toLocaleString()}</td>
-              <td>{entry.clockOut ? new Date(entry.clockOut).toLocaleString() : "In progress"}</td>
-              {entryChargeAccount(entry)}
-              <td>{statusFor(entry.submittedAt, !entry.clockOut)}</td>
-              <td>{entryActions(entry)}</td>
+          <thead role="rowgroup"><tr role="row"><th scope="col">Employee</th><th scope="col">Clock In</th><th scope="col">Clock Out</th><th scope="col">Job Title</th><th scope="col">Status</th><th scope="col">Actions</th></tr></thead>
+          <tbody role="rowgroup">
+            {shownEntries.length === 0 && <tr role="row"><td role="cell" colSpan={6}>There are no regular time entries waiting for approval.</td></tr>}
+            {shownEntries.map((entry) => <tr key={entry.id} role="row">
+              <th scope="row" role="rowheader">{entry.user.fullName}</th>
+              <ApprovalCell label="Clock In">{new Date(entry.clockIn).toLocaleString()}</ApprovalCell>
+              <ApprovalCell label="Clock Out">{entry.clockOut ? new Date(entry.clockOut).toLocaleString() : "In progress"}</ApprovalCell>
+              <ApprovalCell label="Job Title">
+                <span title={entry.chargeAccount?.name}>{entry.chargeAccount?.code ?? "Unassigned"}</span>
+                {entry.jobTitle && <small className="approval-queue__job">{entry.jobTitle}</small>}
+              </ApprovalCell>
+              <ApprovalCell label="Status">{statusFor(entry.submittedAt, !entry.clockOut)}</ApprovalCell>
+              <td role="cell" className="approval-queue__action-cell">{entryActions(entry)}</td>
             </tr>)}
           </tbody>
         </table>
       </div>
 
       <h3>Missed punches &amp; correction requests</h3>
-      <div className="table-scroll" role="region" aria-label="Time correction requests awaiting approval" tabIndex={0}>
-        <table className="approval-queue__table">
+      <div role="region" aria-label="Time correction requests awaiting approval">
+        <table className="approval-queue__table" role="table">
           <colgroup><col className="approval-queue__employee-column" /><col className="approval-queue__time-column" /><col className="approval-queue__time-column" /><col className="approval-queue__detail-column" /><col className="approval-queue__status-column" /><col className="approval-queue__actions-column" /></colgroup>
           <caption className="sr-only">Student time correction requests awaiting approval</caption>
-          <thead><tr><th scope="col">Employee</th><th scope="col">Current shift</th><th scope="col">Requested shift</th><th scope="col">Student reason</th><th scope="col">Status</th><th scope="col">Actions</th></tr></thead>
-          <tbody>
-            {shownCorrections.length === 0 && <tr><td colSpan={6}>There are no missed-punch or correction requests waiting for approval.</td></tr>}
-            {shownCorrections.map((request) => <tr key={request.id}>
-              <th scope="row">{request.user.fullName}</th>
-              <td>{request.timeEntryId && request.currentClockIn ? <>{new Date(request.currentClockIn).toLocaleString()}<br />{request.currentClockOut ? new Date(request.currentClockOut).toLocaleString() : "No clock-out"}</> : "New missed shift"}</td>
-              <td>{new Date(request.requestedClockIn).toLocaleString()}<br />{new Date(request.requestedClockOut).toLocaleString()}</td>
-              <td>{request.reason}{request.jobTitle && <small className="approval-queue__job">Job: {request.jobTitle}</small>}</td>
-              <td>{statusFor(request.submittedAt)}</td>
-              <td>{correctionActions(request)}</td>
+          <thead role="rowgroup"><tr role="row"><th scope="col">Employee</th><th scope="col">Current shift</th><th scope="col">Requested shift</th><th scope="col">Student reason</th><th scope="col">Status</th><th scope="col">Actions</th></tr></thead>
+          <tbody role="rowgroup">
+            {shownCorrections.length === 0 && <tr role="row"><td role="cell" colSpan={6}>There are no missed-punch or correction requests waiting for approval.</td></tr>}
+            {shownCorrections.map((request) => <tr key={request.id} role="row">
+              <th scope="row" role="rowheader">{request.user.fullName}</th>
+              <ApprovalCell label="Current shift">{request.timeEntryId && request.currentClockIn ? <>{new Date(request.currentClockIn).toLocaleString()}<br />{request.currentClockOut ? new Date(request.currentClockOut).toLocaleString() : "No clock-out"}</> : "New missed shift"}</ApprovalCell>
+              <ApprovalCell label="Requested shift">{new Date(request.requestedClockIn).toLocaleString()}<br />{new Date(request.requestedClockOut).toLocaleString()}</ApprovalCell>
+              <ApprovalCell label="Student reason">{request.reason}{request.jobTitle && <small className="approval-queue__job">Job: {request.jobTitle}</small>}</ApprovalCell>
+              <ApprovalCell label="Status">{statusFor(request.submittedAt)}</ApprovalCell>
+              <td role="cell" className="approval-queue__action-cell">{correctionActions(request)}</td>
             </tr>)}
           </tbody>
         </table>
