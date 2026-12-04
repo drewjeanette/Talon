@@ -349,7 +349,7 @@ th:last-child { border-radius: 0 8px 8px 0; }
 .talon-timecard__arrow { font-size:1.25rem; font-weight:900; transition:transform .2s ease; }
 .talon-timecard[open] .talon-timecard__arrow { transform:rotate(180deg); }
 .talon-timecard .table-scroll { margin:0; padding:.25rem 1rem .8rem; }
-.talon-timecard table { min-width:760px; }
+.talon-timecard table { min-width:0; }
 .talon-timecard td:nth-child(3),.talon-timecard th:nth-child(3) { text-align:center; }
 .talon-timecard__status { color:var(--tt-purple-dark); font-weight:850; }
 .talon-timecard__signature { color:var(--tt-purple-dark); font-family:"Segoe Script","Brush Script MT",cursive; font-style:italic; font-weight:700; white-space:nowrap; }
@@ -357,7 +357,7 @@ th:last-child { border-radius: 0 8px 8px 0; }
 .talon-live-entry td:first-child { font-weight:750; color:var(--tt-purple-dark); }
 @keyframes talon-row-reveal { from { opacity:0; transform:translateY(-10px); } to { opacity:1; transform:translateY(0); } }
 @media(prefers-reduced-motion:reduce){.talon-live-entry{animation:none}}
-.talon-student-paystubs table { min-width:790px; }
+.talon-student-paystubs table { min-width:0; }
 .talon-review-reason { display:block; margin-top:.25rem; color:var(--text-muted); font-size:.78rem; }
 .student-time-tools form { margin-top:1rem; padding:1rem; border:1px solid #cabde0; border-top:5px solid var(--tt-purple); border-radius:12px; background:#fff; }
 .student-time-tools form h3 { margin-top:0; color:#111; font-weight:850; }
@@ -425,3 +425,15 @@ html[data-theme="dark"] .student-todos .work-queue__open:hover:not(:disabled) { 
 html[data-theme="dark"] .student-time-tools form h3,
 html[data-theme="dark"] .student-time-tools form p,
 html[data-theme="dark"] .student-time-tools label { color:var(--text); }
+
+/* Student tables fit their card like the admin view: wrap cells instead of scrolling sideways. */
+@media (width > 600px) { .dashboard--student .table-scroll table { min-width:0; } }
+.dashboard--student .table-scroll td.numeric,
+.dashboard--student .table-scroll th.numeric { white-space:normal; }
+.dashboard--student .talon-timecard__signature,
+.dashboard--student .talon-action-signature { white-space:normal; }
+.dashboard--student .pay-stubs__download { white-space:normal; }
+@media (600px < width <= 900px) {
+  .dashboard--student .table-scroll :is(th,td) { padding:.6rem .35rem; }
+  .dashboard--student .pay-stubs__download { padding:.5rem .6rem; }
+}
