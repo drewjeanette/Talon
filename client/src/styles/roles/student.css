@@ -432,9 +432,46 @@ html[data-theme="dark"] .student-time-tools label { color:var(--text); }
 .dashboard--student .table-scroll th.numeric { white-space:normal; }
 .dashboard--student .talon-timecard__signature,
 .dashboard--student .talon-action-signature { white-space:normal; }
-.dashboard--student .pay-stubs__download { white-space:normal; }
 @media (600px < width <= 900px) {
   .dashboard--student .table-scroll :is(th,td) { padding:.6rem .35rem; }
-  .dashboard--student .pay-stubs :is(th,td) { overflow-wrap:anywhere; }
-  .dashboard--student .pay-stubs__download { padding:.5rem .6rem; }
+}
+
+.student-pay-stubs { display:grid; gap:1rem; margin:0; padding:0; list-style:none; }
+.student-pay-stubs__stub { min-width:0; border:1px solid var(--border); border-radius:10px; }
+.student-pay-stubs__period {
+  display:flex;
+  flex-wrap:wrap;
+  align-items:baseline;
+  gap:.25rem .65rem;
+  margin:0;
+  padding:.8rem 1rem;
+  border-radius:9px 9px 0 0;
+  background:var(--table-header);
+  color:var(--tt-purple-dark);
+  font-size:.9rem;
+}
+.student-pay-stubs__period span { font-size:1rem; }
+.student-pay-stubs__summary,.student-pay-stubs__hours {
+  display:grid;
+  gap:.85rem 1rem;
+  margin:0;
+}
+.student-pay-stubs__summary { grid-template-columns:repeat(4,minmax(0,1fr)); padding:.95rem 1rem; }
+.student-pay-stubs dt { color:var(--text-muted); font-size:.85rem; font-weight:650; }
+.student-pay-stubs dd { margin:.2rem 0 0; font-variant-numeric:tabular-nums; font-weight:750; overflow-wrap:anywhere; }
+.student-pay-stubs__status { text-transform:capitalize; }
+.student-pay-stubs__footer {
+  display:grid;
+  grid-template-columns:repeat(4,minmax(0,1fr));
+  align-items:center;
+  gap:.85rem 1rem;
+  padding:.75rem 1rem;
+  border-top:1px solid var(--border);
+}
+.student-pay-stubs__hours { grid-column:span 2; grid-template-columns:repeat(2,minmax(0,1fr)); }
+.student-pay-stubs .pay-stubs__download { grid-column:span 2; justify-self:end; min-height:44px; }
+html[data-theme="dark"] .student-pay-stubs .pay-stubs__download:hover:not(:disabled) { background:#52328b; }
+@media (max-width:540px) {
+  .student-pay-stubs__summary,.student-pay-stubs__footer { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .student-pay-stubs .pay-stubs__download { justify-self:start; }
 }

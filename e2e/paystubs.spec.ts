@@ -93,8 +93,8 @@ test("a student downloads their pay stub as a PDF", async ({ page }) => {
   await signInToDashboard(page, PEOPLE.SOPHIE);
   await openStudentCategory(page, "Pay Stubs");
   const mine = page.locator(".pay-stubs");
-  await expect(mine.getByRole("cell", { name: "$592.25" })).toBeVisible();
-  await expect(mine.getByRole("cell", { name: "$11.50", exact: true }).first()).toBeVisible();
+  await expect(mine.getByText("$592.25", { exact: true })).toBeVisible();
+  await expect(mine.getByText("$11.50", { exact: true }).first()).toBeVisible();
   const [download] = await Promise.all([page.waitForEvent("download"), mine.getByRole("button", { name: /Download PDF/ }).first().click()]);
   expect(readFileSync(await download.path()).subarray(0, 5).toString()).toBe("%PDF-");
   await expectAccessible(page);

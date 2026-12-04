@@ -19,6 +19,7 @@ const date = (value: string) => new Date(value).toLocaleDateString();
 /** The signed-in person's own pay stubs: a plain list to view or download. No review actions. */
 export function PayStubList() {
   const { user } = useAuth();
+  const isStudent = user?.role === "STUDENT";
   const isSupervisor = user?.role === "SUPERVISOR";
   const [stubs, setStubs] = useState<PayStub[]>([]);
   const [message, setMessage] = useState("");
@@ -37,11 +38,39 @@ export function PayStubList() {
     }
   }
 
+  function downloadButton(stub: PayStub) {
+    return <button type="button" className="pay-stubs__download" onClick={() => download(stub)} aria-label={`Download PDF of pay stub paid ${date(stub.payPeriod.payDate)}`}>Download PDF</button>;
+  }
+
   return (
     <section aria-labelledby="paystubs-heading" className="card pay-stubs">
       <h2 id="paystubs-heading" tabIndex={-1}>My Pay Stubs</h2>
+      {isStudent && (stubs.length ? (
+        <ul className="student-pay-stubs" role="list" aria-label="Pay stub history">
+          {stubs.map((stub) => (
+            <li key={stub.id} className="student-pay-stubs__stub">
+              <h3 className="student-pay-stubs__period">
+                Pay period <span>{date(stub.payPeriod.startDate)} – {date(stub.payPeriod.endDate)}</span>
+              </h3>
+              <dl className="student-pay-stubs__summary">
+                <div><dt>Pay date</dt><dd>{date(stub.payPeriod.payDate)}</dd></div>
+                <div><dt>Rate</dt><dd>{stub.hourlyRate === null ? "Salary" : `$${stub.hourlyRate}`}</dd></div>
+                <div><dt>Gross pay</dt><dd>{`$${stub.grossPay}`}</dd></div>
+                <div><dt>Status</dt><dd className="student-pay-stubs__status">{stub.status.toLowerCase()}</dd></div>
+              </dl>
+              <div className="student-pay-stubs__footer">
+                <dl className="student-pay-stubs__hours">
+                  <div><dt>Regular hours</dt><dd>{stub.regularHours}</dd></div>
+                  <div><dt>Overtime hours</dt><dd>{stub.overtimeHours}</dd></div>
+                </dl>
+                {downloadButton(stub)}
+              </div>
+            </li>
+          ))}
+        </ul>
+      ) : <p>No pay stubs are available yet.</p>)}
       {isSupervisor && stubs.some(stub => stub.hourlyRate === null) && <p>Salary stubs show the originally recorded amounts.</p>}
-      <div className="table-scroll" role="region" aria-label="Pay stub history" tabIndex={0}>
+      {!isStudent && <div className="table-scroll" role="region" aria-label="Pay stub history" tabIndex={0}>
         <table>
           <caption className="sr-only">Pay stub history</caption>
           <thead>
@@ -71,14 +100,12 @@ export function PayStubList() {
                 <td className="numeric">{stub.overtimeHours}</td>
                 <td className="numeric">${stub.grossPay}</td>
                 <td>{stub.status}</td>
-                <td>
-                  <button type="button" className="pay-stubs__download" onClick={() => download(stub)} aria-label={`Download PDF of pay stub paid ${date(stub.payPeriod.payDate)}`}>Download PDF</button>
-                </td>
+                <td>{downloadButton(stub)}</td>
               </tr>
             ))}
           </tbody>
         </table>
-      </div>
+      </div>}
       <p className="status-message" role="status" aria-live="polite">{message}</p>
     </section>
   );
