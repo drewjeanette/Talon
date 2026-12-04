@@ -8,7 +8,6 @@ import { DepartmentManagement } from "../components/DepartmentManagement";
 import { ChargeAccountManagement } from "../components/ChargeAccountManagement";
 import { PayStubList } from "../components/PayStubList";
 import { SupervisorOrganizer } from "../components/SupervisorOrganizer";
-import { SupervisorTools } from "../components/SupervisorTools";
 import { AdminLaunchpad } from "../components/AdminLaunchpad";
 import { ProfilePhotoButton } from "../components/ProfilePhotoButton";
 import { StudentTimeTools } from "../components/StudentTimeTools";
@@ -22,6 +21,7 @@ import { WorkQueue, type TodoItem } from "../components/WorkQueue";
 import type { AdminToolKey } from "../components/AdminLaunchpad";
 import { api } from "../api/client";
 import { useWorkChanged } from "../lib/work";
+import { goTo, goToTodo } from "../lib/goTo";
 
 interface TimeEntry {
   id: number;
@@ -65,12 +65,17 @@ export function DashboardPage() {
     paystubs: "My Pay Stubs",
   };
 
-  function selectAdminSection(section: AdminToolKey | null) {
+  function selectAdminSection(section: AdminToolKey | null, todo?: TodoItem) {
     setAdminSection(section);
-    window.requestAnimationFrame(() => {
-      const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-      document.querySelector(section ? ".admin-section-bar" : ".admin-launchpad")?.scrollIntoView({ behavior: reducedMotion ? "auto" : "smooth", block: "start" });
-    });
+    if (!section) {
+      goTo(`#admin-${adminSection}-trigger`);
+    } else if (todo?.key === "time-entries" || todo?.key === "corrections") {
+      goTo("#approvals-heading", ".admin-section-bar");
+    } else if (todo) {
+      goToTodo(todo);
+    } else {
+      goTo("#admin-section-heading", ".admin-section-bar");
+    }
   }
 
   function openStudentTodo(item: TodoItem) {
@@ -92,16 +97,14 @@ export function DashboardPage() {
       {photoStatus && <p className="dashboard__photo-message" role="status">{photoStatus}</p>}
 
       {user.role === "SUPERVISOR" && (
-        <SupervisorOrganizer onClockChange={loadEntries}>
-          <SupervisorTools entries={entries} />
-        </SupervisorOrganizer>
+        <SupervisorOrganizer onClockChange={loadEntries} entries={entries} />
       )}
       {user.role === "ADMIN" && (
         <>
           <AdminLaunchpad selected={adminSection} onSelect={selectAdminSection} />
           {adminSection && (
             <div className="admin-section-bar">
-              <h2 className="admin-section-bar__title">{sectionTitles[adminSection]}</h2>
+              <h2 id="admin-section-heading" className="admin-section-bar__title" tabIndex={-1}>{sectionTitles[adminSection]}</h2>
               <button type="button" className="admin-section-bar__back" onClick={() => selectAdminSection(null)}>Back to Overview</button>
             </div>
           )}
