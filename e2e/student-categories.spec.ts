@@ -69,7 +69,7 @@ for (const theme of ["light", "dark"] as const) {
     await corrections.screenshot({ path: testInfo.outputPath(`student-corrections-${theme}.png`) });
 
     await openStudentCategory(page, "Pay Stubs");
-    await expect(page.locator(".pay-stubs table")).toBeVisible();
+    await expect(page.getByRole("list", { name: "Pay stub history" })).toBeVisible();
     await expect(corrections).not.toHaveAttribute("open", "");
     await expect(backToOverview).toBeVisible();
     await expectAccessible(page);

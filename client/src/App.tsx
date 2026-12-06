@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect } from "react";
 import { Routes, Route, useLocation } from "react-router-dom";
 import { NavBar } from "./components/NavBar";
+import { PrototypeNotice } from "./components/PrototypeNotice";
 import { SiteFooter } from "./components/SiteFooter";
 import { ProtectedRoute } from "./components/ProtectedRoute";
 import { LoginPage } from "./pages/LoginPage";
@@ -22,15 +23,15 @@ export default function App() {
 
   useEffect(() => {
     const titles: Record<string, string> = {
-      "/": "Dashboard | Talon",
-      "/login": "Sign In | Talon",
-      "/settings": "Settings | Talon",
-      "/forgot-password": "Forgot Password | Talon",
-      "/reset-password": "Reset Password | Talon",
-      "/privacy": "Privacy Notice | Talon",
-      "/accessibility": "Accessibility Statement | Talon",
+      "/": "Dashboard | Talon Capstone Project",
+      "/login": "Sign In | Talon Capstone Project",
+      "/settings": "Settings | Talon Capstone Project",
+      "/forgot-password": "Forgot Password | Talon Capstone Project",
+      "/reset-password": "Reset Password | Talon Capstone Project",
+      "/privacy": "Privacy Notice | Talon Capstone Project",
+      "/accessibility": "Accessibility Statement | Talon Capstone Project",
     };
-    document.title = titles[location.pathname] ?? "Page Not Found | Talon";
+    document.title = titles[location.pathname] ?? "Page Not Found | Talon Capstone Project";
   }, [location.pathname]);
 
   return (
@@ -38,6 +39,7 @@ export default function App() {
       <a href="#main-content" className="skip-link">
         Skip to main content
       </a>
+      <PrototypeNotice />
       {(location.pathname === "/" || user) && <NavBar />}
       <Suspense fallback={<main id="main-content" className="app-loading"><p role="status">Loading page...</p></main>}>
         <Routes>

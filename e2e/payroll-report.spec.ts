@@ -1,13 +1,11 @@
 import { readFileSync } from "node:fs";
 import { test, expect } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
-import { ACCOUNTS, PEOPLE, SEED_PASSWORD, expectAccessible, openAdminTool, openSupervisorTool, pickPerson, signInToDashboard, switchUser } from "./helpers";
+import { ACCOUNTS, PEOPLE, SEED_PASSWORD, expectAccessible, openAdminTool, openSupervisorTool, pickPerson, selectSeededPayrollReport, signInToDashboard, switchUser } from "./helpers";
 
 // The seed's previous bi-weekly period is generated: Chris and Sophie both earn
 // $11.50/hour, but Sophie worked 5 hours of overtime and is charged to the
 // NSF grant (G21047) even though her home department is Computer Science.
-const SEEDED_BIWEEKLY_PERIOD = "3";
-const SEEDED_MONTHLY_PERIOD = "4";
 
 test("admin can use the trimmed payroll fields with keyboard focus", async ({ page }, testInfo) => {
   await signInToDashboard(page, ACCOUNTS.ADMIN);
@@ -74,14 +72,20 @@ test("admin can correct a saved pay period without generated stubs", async ({ pa
   await expect(updated).toBeEnabled();
   await expect(updated.locator("xpath=ancestor::tr")).toContainText("CLOSED");
   await expectAccessible(page);
+
+  // Cancel also returns focus to the Edit button that opened the form.
+  await updated.click();
+  await expect(form.getByLabel("Start date")).toBeFocused();
+  await form.getByRole("button", { name: "Cancel" }).click();
+  await expect(form).toBeHidden();
+  await expect(updated).toBeFocused();
 });
 
 test("admin compares two students side by side and sees which line items differ", async ({ page }) => {
   await signInToDashboard(page, ACCOUNTS.ADMIN);
   await openAdminTool(page, "Generate Payroll and Pay Periods");
+  await selectSeededPayrollReport(page, "BIWEEKLY");
   const report = page.locator(".payroll-report");
-  await report.getByLabel("Pay period").selectOption(SEEDED_BIWEEKLY_PERIOD);
-  await expect(report.locator(".talon-report-status")).toContainText("report lines loaded");
 
   await pickPerson(page, "People", "sabrina supervisor", "Sabrina Supervisor", report);
   await expect(report.getByText("No payroll rows match the selected filters for this pay period.")).toBeVisible();
@@ -115,9 +119,8 @@ test("admin compares two students side by side and sees which line items differ"
 test("admin filters and groups the report by charge account and downloads what they see", async ({ page }) => {
   await signInToDashboard(page, ACCOUNTS.ADMIN);
   await openAdminTool(page, "Generate Payroll and Pay Periods");
+  await selectSeededPayrollReport(page, "BIWEEKLY");
   const report = page.locator(".payroll-report");
-  await report.getByLabel("Pay period").selectOption(SEEDED_BIWEEKLY_PERIOD);
-  await expect(report.locator(".talon-report-status")).toContainText("report lines loaded");
   const table = report.getByRole("region", { name: "Payroll report table" });
 
   // Liz's hours are split between her CSC job and MATH tutoring.
@@ -150,8 +153,8 @@ test("admin filters and groups the report by charge account and downloads what t
 test("monthly reports include hours worked", async ({ page }) => {
   await signInToDashboard(page, ACCOUNTS.ADMIN);
   await openAdminTool(page, "Generate Payroll and Pay Periods");
+  await selectSeededPayrollReport(page, "MONTHLY");
   const report = page.locator(".payroll-report");
-  await report.getByLabel("Pay period").selectOption(SEEDED_MONTHLY_PERIOD);
   const row = report.getByRole("row", { name: /William Turner/ });
   await expect(row).toBeVisible();
   // William is a monthly-paid hourly student: hours are reported, not just dollars.

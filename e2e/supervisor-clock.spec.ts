@@ -63,14 +63,25 @@ for (const payType of ["MONTHLY", "BIWEEKLY"] as const) {
         await page.locator(".supervisor-organizer").screenshot({ path: testInfo.outputPath(`clock-${theme}-${width}.png`) });
       }
 
-      await clockOut.click();
+      const [clockOutResponse] = await Promise.all([
+        page.waitForResponse(response => response.url().endsWith("/api/timeclock/clock-out")),
+        clockOut.click(),
+      ]);
+      expect(clockOutResponse.ok()).toBe(true);
+      const shift = await clockOutResponse.json();
+      const [started, ended] = await page.evaluate(
+        (dates: string[]) => dates.map(date => new Date(date).toLocaleString()),
+        [shift.clockIn, shift.clockOut],
+      );
       await expect(clockIn).toBeEnabled();
       await expect(clockOut).toBeDisabled();
       await expect(clock.locator(".clock-widget__elapsed")).toContainText("Last shift:");
       await openSupervisorTool(page, "My Time Entries");
       const history = page.getByRole("region", { name: "My recent time entries", exact: true });
-      await expect(history.locator("tbody tr").first()).toContainText("PENDING");
-      await expect(history.locator("tbody tr").first()).not.toContainText("In progress");
+      const completedShift = history.getByRole("row")
+        .filter({ has: page.getByRole("cell", { name: started, exact: true }) })
+        .filter({ has: page.getByRole("cell", { name: ended, exact: true }) });
+      await expect(completedShift.getByRole("cell", { name: "PENDING", exact: true })).toBeVisible();
       await expectAccessible(page);
     });
   }

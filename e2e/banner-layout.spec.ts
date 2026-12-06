@@ -28,15 +28,17 @@ for (const profile of [
       for (const width of [1366, 1024, 900, 768, 600, 393, 320]) {
         await page.setViewportSize({ width, height: 900 });
         const bounds = (await banner.boundingBox())!;
+        // The header sits directly under the full-width prototype notice.
+        const notice = (await page.getByRole("complementary", { name: "Prototype notice" }).boundingBox())!;
         expect(bounds.x).toBe(0);
-        expect(bounds.y).toBe(0);
+        expect(bounds.y).toBeCloseTo(notice.y + notice.height, 0);
         expect(bounds.width).toBe(width);
         expect(bounds.height).toBe(width > 900 ? 80 : width > 600 ? 112 : 160);
         for (const element of [banner.getByRole("navigation", { name: "Primary" }), banner.getByRole("button", { name: "Log out" }), banner.getByRole("link", { name: "Settings", exact: true })]) {
           const box = (await element.boundingBox())!;
           expect(box.x).toBeGreaterThanOrEqual(0);
           expect(box.x + box.width).toBeLessThanOrEqual(width);
-          expect(box.y + box.height).toBeLessThanOrEqual(bounds.height);
+          expect(box.y + box.height).toBeLessThanOrEqual(bounds.y + bounds.height);
         }
         expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
         if (width === 1366 || width === 320) {

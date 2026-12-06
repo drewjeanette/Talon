@@ -70,9 +70,9 @@ const ACCOUNTS = [
 ];
 
 const people = [
-  { id: 1, email: "admin@tntech.edu", firstName: "Renee", lastName: "Admin", role: "ADMIN", payType: "MONTHLY", salary: 6_500_000, dept: "CSC" },
-  { id: 2, email: "supervisor@tntech.edu", firstName: "Sabrina", lastName: "Supervisor", role: "SUPERVISOR", payType: "MONTHLY", rate: 1800, dept: "CSC" },
-  { id: 3, email: "student@tntech.edu", firstName: "Chris", lastName: "Student", role: "STUDENT", payType: "BIWEEKLY", rate: 1150, dept: "CSC", account: 1, supervisors: [2] },
+  { id: 1, email: "admin", firstName: "Renee", lastName: "Admin", role: "ADMIN", payType: "MONTHLY", salary: 6_500_000, dept: "CSC" },
+  { id: 2, email: "supervisor", firstName: "Sabrina", lastName: "Supervisor", role: "SUPERVISOR", payType: "MONTHLY", rate: 1800, dept: "CSC" },
+  { id: 3, email: "student", firstName: "Chris", lastName: "Student", role: "STUDENT", payType: "BIWEEKLY", rate: 1150, dept: "CSC", account: 1, supervisors: [2] },
   { id: 4, email: "supervisor2@tntech.edu", firstName: "Marcus", lastName: "Reyes", role: "SUPERVISOR", payType: "MONTHLY", rate: 2000, dept: "MATH" },
   { id: 5, email: "sophia.wells@tntech.edu", firstName: "Sophia", preferredName: "Sophie", lastName: "Wells", role: "STUDENT", payType: "BIWEEKLY", rate: 1150, dept: "CSC", account: 3, supervisors: [2] },
   { id: 6, email: "robert.hale@tntech.edu", firstName: "Robert", lastName: "Hale", role: "STUDENT", payType: "BIWEEKLY", rate: 1200, dept: "MATH", account: 2, supervisors: [4] },

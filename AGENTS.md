@@ -35,7 +35,7 @@ Talon: Tennessee Tech payroll + web-clock. Cloudflare Workers (Hono) API + D1 (D
 - Money is integer cents, time is integer minutes. Use `server/src/lib/money.ts`; convert only at the API boundary. No float dollars.
 - Call `writeAuditLog` for every significant mutation.
 - Schema changes: update `schema.ts` and add the next numbered hand-written SQL file in `server/migrations/` (`NNNN_name.sql`). Never edit applied migrations.
-- Emails must be normalized `@tntech.edu` (enforced in API and D1 triggers).
+- Emails must be normalized `@tntech.edu` (enforced in API and D1 triggers). The only exceptions are the demo usernames `admin`, `supervisor`, `student` (`server/src/lib/demo-accounts.ts`); never email them and never add more.
 - Never commit secrets (`server/.dev.vars`, JWT secrets). Passwords are scrypt hashes only.
 - Send email only through `getEmailSender()`/`emailNotification()`. Never log reset tokens or links outside `EMAIL_DEV_LOG`.
 - Email only when someone must act (reminders, escalations, summaries). No confirmations like "you submitted X" or "X was approved".

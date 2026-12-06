@@ -349,7 +349,7 @@ th:last-child { border-radius: 0 8px 8px 0; }
 .talon-timecard__arrow { font-size:1.25rem; font-weight:900; transition:transform .2s ease; }
 .talon-timecard[open] .talon-timecard__arrow { transform:rotate(180deg); }
 .talon-timecard .table-scroll { margin:0; padding:.25rem 1rem .8rem; }
-.talon-timecard table { min-width:760px; }
+.talon-timecard table { min-width:0; }
 .talon-timecard td:nth-child(3),.talon-timecard th:nth-child(3) { text-align:center; }
 .talon-timecard__status { color:var(--tt-purple-dark); font-weight:850; }
 .talon-timecard__signature { color:var(--tt-purple-dark); font-family:"Segoe Script","Brush Script MT",cursive; font-style:italic; font-weight:700; white-space:nowrap; }
@@ -357,7 +357,7 @@ th:last-child { border-radius: 0 8px 8px 0; }
 .talon-live-entry td:first-child { font-weight:750; color:var(--tt-purple-dark); }
 @keyframes talon-row-reveal { from { opacity:0; transform:translateY(-10px); } to { opacity:1; transform:translateY(0); } }
 @media(prefers-reduced-motion:reduce){.talon-live-entry{animation:none}}
-.talon-student-paystubs table { min-width:790px; }
+.talon-student-paystubs table { min-width:0; }
 .talon-review-reason { display:block; margin-top:.25rem; color:var(--text-muted); font-size:.78rem; }
 .student-time-tools form { margin-top:1rem; padding:1rem; border:1px solid #cabde0; border-top:5px solid var(--tt-purple); border-radius:12px; background:#fff; }
 .student-time-tools form h3 { margin-top:0; color:#111; font-weight:850; }
@@ -425,3 +425,53 @@ html[data-theme="dark"] .student-todos .work-queue__open:hover:not(:disabled) { 
 html[data-theme="dark"] .student-time-tools form h3,
 html[data-theme="dark"] .student-time-tools form p,
 html[data-theme="dark"] .student-time-tools label { color:var(--text); }
+
+/* Student tables fit their card like the admin view: wrap cells instead of scrolling sideways. */
+@media (width > 600px) { .dashboard--student .table-scroll table { min-width:0; } }
+.dashboard--student .table-scroll td.numeric,
+.dashboard--student .table-scroll th.numeric { white-space:normal; }
+.dashboard--student .talon-timecard__signature,
+.dashboard--student .talon-action-signature { white-space:normal; }
+@media (600px < width <= 900px) {
+  .dashboard--student .table-scroll :is(th,td) { padding:.6rem .35rem; }
+}
+
+.student-pay-stubs { display:grid; gap:1rem; margin:0; padding:0; list-style:none; }
+.student-pay-stubs__stub { min-width:0; border:1px solid var(--border); border-radius:10px; }
+.student-pay-stubs__period {
+  display:flex;
+  flex-wrap:wrap;
+  align-items:baseline;
+  gap:.25rem .65rem;
+  margin:0;
+  padding:.8rem 1rem;
+  border-radius:9px 9px 0 0;
+  background:var(--table-header);
+  color:var(--tt-purple-dark);
+  font-size:.9rem;
+}
+.student-pay-stubs__period span { font-size:1rem; }
+.student-pay-stubs__summary,.student-pay-stubs__hours {
+  display:grid;
+  gap:.85rem 1rem;
+  margin:0;
+}
+.student-pay-stubs__summary { grid-template-columns:repeat(4,minmax(0,1fr)); padding:.95rem 1rem; }
+.student-pay-stubs dt { color:var(--text-muted); font-size:.85rem; font-weight:650; }
+.student-pay-stubs dd { margin:.2rem 0 0; font-variant-numeric:tabular-nums; font-weight:750; overflow-wrap:anywhere; }
+.student-pay-stubs__status { text-transform:capitalize; }
+.student-pay-stubs__footer {
+  display:grid;
+  grid-template-columns:repeat(4,minmax(0,1fr));
+  align-items:center;
+  gap:.85rem 1rem;
+  padding:.75rem 1rem;
+  border-top:1px solid var(--border);
+}
+.student-pay-stubs__hours { grid-column:span 2; grid-template-columns:repeat(2,minmax(0,1fr)); }
+.student-pay-stubs .pay-stubs__download { grid-column:span 2; justify-self:end; min-height:44px; }
+html[data-theme="dark"] .student-pay-stubs .pay-stubs__download:hover:not(:disabled) { background:#52328b; }
+@media (max-width:540px) {
+  .student-pay-stubs__summary,.student-pay-stubs__footer { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .student-pay-stubs .pay-stubs__download { justify-self:start; }
+}

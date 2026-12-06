@@ -93,8 +93,8 @@ test("a student downloads their pay stub as a PDF", async ({ page }) => {
   await signInToDashboard(page, PEOPLE.SOPHIE);
   await openStudentCategory(page, "Pay Stubs");
   const mine = page.locator(".pay-stubs");
-  await expect(mine.getByRole("cell", { name: "$592.25" })).toBeVisible();
-  await expect(mine.getByRole("cell", { name: "$11.50", exact: true }).first()).toBeVisible();
+  await expect(mine.getByText("$592.25", { exact: true })).toBeVisible();
+  await expect(mine.getByText("$11.50", { exact: true }).first()).toBeVisible();
   const [download] = await Promise.all([page.waitForEvent("download"), mine.getByRole("button", { name: /Download PDF/ }).first().click()]);
   expect(readFileSync(await download.path()).subarray(0, 5).toString()).toBe("%PDF-");
   await expectAccessible(page);
@@ -172,10 +172,13 @@ test("admin emails each supervisor one checklist of students waiting on them", a
   await page.getByRole("button", { name: "Email supervisors now" }).click();
   await expect(page.locator(".reminder-sender").getByRole("status")).toHaveText(/Sent \d+ summary emails?, one per supervisor/);
   // One email per supervisor, listing every waiting student as a checklist line.
-  const link = await latestEmailLink(ACCOUNTS.SUPERVISOR, "/");
+  const link = await latestEmailLink(PEOPLE.SECOND_SUPERVISOR, "/");
   expect(link).toContain("http");
   const log = readFileSync(`${__dirname}/.server.log`, "utf8");
-  const email = log.split("[email] To: ").filter((block) => block.startsWith(ACCOUNTS.SUPERVISOR) && block.includes("waiting on your approval")).at(-1) ?? "";
-  expect(email).toMatch(/\[ \] Chris Student - \d+ shifts?/);
+  const email = log.split("[email] To: ").filter((block) => block.startsWith(PEOPLE.SECOND_SUPERVISOR) && block.includes("waiting on your approval")).at(-1) ?? "";
+  expect(email).toMatch(/\[ \] .+ - \d+ (shifts?|corrections?)/);
+  // The demo "supervisor" login has no mailbox, so its summary is skipped, never sent.
+  expect(log.split("[email] To: ").some((block) => block.startsWith(`${ACCOUNTS.SUPERVISOR}\n`))).toBe(false);
+  expect(log).toContain("the recipient is a demo account");
   await expectAccessible(page);
 });

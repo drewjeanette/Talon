@@ -28,16 +28,28 @@ export function PayPeriodManager() {
   const [editing, setEditing] = useState<PayPeriod | null>(null);
   const [saving, setSaving] = useState(false);
   const editForm = useRef<HTMLFormElement>(null);
-  const editButton = useRef<HTMLButtonElement | null>(null);
+  const periodTable = useRef<HTMLTableSectionElement>(null);
+  // The period whose Edit button gets focus back once the form closes.
+  const [refocusId, setRefocusId] = useState<number | null>(null);
   const editingId = editing?.id;
 
   useEffect(() => {
     if (editingId) editForm.current?.querySelector("input")?.focus();
   }, [editingId]);
 
+  // Runs after the save finishes and the row re-renders, so the button is enabled and current.
+  useEffect(() => {
+    if (refocusId === null || saving) return;
+    const button = periodTable.current?.querySelector<HTMLButtonElement>(`button[data-edit-period="${refocusId}"]`);
+    if (button && !button.disabled) {
+      button.focus();
+      setRefocusId(null);
+    }
+  }, [refocusId, saving, periods]);
+
   function closeEdit() {
+    if (editing) setRefocusId(editing.id);
     setEditing(null);
-    requestAnimationFrame(() => editButton.current?.focus());
   }
 
   async function handleEdit(event: React.FormEvent) {
@@ -144,7 +156,7 @@ export function PayPeriodManager() {
               <th scope="col">Actions</th>
             </tr>
           </thead>
-          <tbody role="rowgroup">
+          <tbody role="rowgroup" ref={periodTable}>
             {periods.map((p) => (
               <tr role="row" key={p.id}>
                 <ToolTableCell label="Type">{p.type}</ToolTableCell>
@@ -164,8 +176,9 @@ export function PayPeriodManager() {
                     <button type="button" disabled={p.reportRowCount > 0 || saving}
                       aria-label={`Edit pay period ${dateLabel(p.startDate)} through ${dateLabel(p.endDate)}`}
                       aria-expanded={p.id === editingId}
-                      onClick={(event) => {
-                        editButton.current = event.currentTarget;
+                      data-edit-period={p.id}
+                      onClick={() => {
+                        setRefocusId(null);
                         setEditing(p);
                         setMessage(null);
                         if (p.id === editingId) editForm.current?.querySelector("input")?.focus();

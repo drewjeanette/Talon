@@ -6,9 +6,9 @@ import AxeBuilder from "@axe-core/playwright";
 // Demo accounts from server/seed (local test database only).
 export const SEED_PASSWORD = "password123";
 export const ACCOUNTS = {
-  STUDENT: "student@tntech.edu",
-  SUPERVISOR: "supervisor@tntech.edu",
-  ADMIN: "admin@tntech.edu",
+  STUDENT: "student",
+  SUPERVISOR: "supervisor",
+  ADMIN: "admin",
 } as const;
 export type Role = keyof typeof ACCOUNTS;
 
@@ -42,6 +42,15 @@ export async function expectAccessible(page: Page) {
   // Let data finish loading first: a scan that overlaps a load can catch a
   // button mid-way from disabled to enabled and report false contrast failures.
   await page.waitForLoadState("networkidle");
+  // Then let CSS transitions settle (e.g. a button fading back from disabled),
+  // so axe measures final colors rather than a frame in between.
+  // Looping animations never finish, so skip them and cap the wait.
+  await page.evaluate(() => Promise.race([
+    Promise.all(document.getAnimations()
+      .filter((animation) => animation.effect?.getComputedTiming().iterations !== Infinity)
+      .map((animation) => animation.finished.catch(() => undefined))),
+    new Promise((resolve) => setTimeout(resolve, 2000)),
+  ]));
   const results = await new AxeBuilder({ page }).withTags(WCAG_22_AA).analyze();
   const summary = results.violations.map((v) => ({
     rule: v.id,
@@ -82,6 +91,23 @@ export async function openStudentCategory(page: Page, title: string) {
 export async function openAdminTool(page: Page, title: string) {
   await page.getByRole("button", { name: new RegExp(`^${title}`) }).click();
   await expect(page.getByRole("heading", { level: 2, name: title, exact: true }).first()).toBeVisible();
+}
+
+/** Select the previous generated period from server/seed/generate-seed.mjs. */
+export async function selectSeededPayrollReport(page: Page, cycle: "BIWEEKLY" | "MONTHLY") {
+  const id = cycle === "BIWEEKLY" ? "3" : "4";
+  const report = page.locator(".payroll-report");
+  const picker = report.getByLabel("Pay period");
+  await expect(picker.locator(`option[value="${id}"]`)).toBeAttached();
+  if (await picker.inputValue() !== id) {
+    const loaded = page.waitForResponse(response => {
+      const url = new URL(response.url());
+      return url.pathname === "/api/reports/payroll" && url.searchParams.get("payPeriodId") === id;
+    });
+    await picker.selectOption(id);
+    expect((await loaded).ok()).toBe(true);
+  }
+  await expect(report.locator(".talon-report-status")).toContainText("report lines loaded");
 }
 
 /** Opens a focused supervisor category, returning to the overview if needed. */

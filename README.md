@@ -71,20 +71,22 @@ npm run dev                  # app and API on http://localhost:8787
 
 Demo accounts (change before using real data):
 
-| Role | Email | Password |
+| Role | Sign in as | Password |
 |---|---|---|
-| Admin | admin@tntech.edu | `password123` |
-| Supervisor (Computer Science) | supervisor@tntech.edu | `password123` |
-| Supervisor (Mathematics) | supervisor2@tntech.edu | `password123` |
-| Student | student@tntech.edu | `password123` |
+| Admin | `admin` | `password123` |
+| Supervisor (Computer Science) | `supervisor` | `password123` |
+| Student | `student` | `password123` |
 
-More demo students (same password): `sophia.wells@` (preferred name Sophie, charged to a grant),
+The three shared demo logins are bare usernames with no mailbox; Talon never emails them.
+
+Local seed only (removed from production by migration 0012): `supervisor2@` (Mathematics supervisor),
+and demo students (same password) `sophia.wells@` (preferred name Sophie, charged to a grant),
 `elizabeth.park@` (supervised by both supervisors, two jobs), `robert.hale@`, `christopher.lane@`,
 `william.turner@` (monthly, hourly), `katherine.diaz@`, `richard.moss@`. Run `npm run db:seed:generate`
 before a demo: pay periods and shifts are relative to the day the seed is generated.
 
-Passwords are stored as salted scrypt hashes. Talon accepts only normalized addresses ending in
-`@tntech.edu`; this restriction is enforced by both the API and D1 triggers.
+Passwords are stored as salted scrypt hashes. Apart from the three demo usernames, Talon accepts only
+normalized addresses ending in `@tntech.edu`; this restriction is enforced by both the API and D1 triggers.
 
 ## Working as a team
 
