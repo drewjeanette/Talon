@@ -39,8 +39,9 @@ for (const theme of ["light", "dark"] as const) {
     await summary.focus();
     await page.keyboard.press("Space");
     await expect(corrections).toHaveAttribute("open", "");
-    await page.keyboard.press("Tab");
     await expect(backToOverview).toBeFocused();
+    await expect(backToOverview).toBeInViewport({ ratio: 1 });
+    await expect(page.locator("#time-help-heading")).toBeInViewport({ ratio: 1 });
     const tools = page.locator(".student-time-tools");
     const pending = tools.getByRole("list", { name: "Pending corrections" });
     await expect(pending.getByRole("listitem")).toHaveCount(2);
@@ -69,11 +70,15 @@ for (const theme of ["light", "dark"] as const) {
     await corrections.screenshot({ path: testInfo.outputPath(`student-corrections-${theme}.png`) });
 
     await openStudentCategory(page, "Pay Stubs");
+    await expect(backToOverview).toBeFocused();
+    await expect(page.getByRole("heading", { name: "My Pay Stubs", exact: true })).toBeInViewport({ ratio: 1 });
     await expect(page.getByRole("list", { name: "Pay stub history" })).toBeVisible();
     await expect(corrections).not.toHaveAttribute("open", "");
     await expect(backToOverview).toBeVisible();
     await expectAccessible(page);
     await openStudentCategory(page, "Past Timecards");
+    await expect(backToOverview).toBeFocused();
+    await expect(page.getByRole("heading", { name: "Past Timecards", exact: true })).toBeInViewport({ ratio: 1 });
     await expect(page.getByRole("region", { name: "Past Timecards", exact: true })).toBeVisible();
     const openCategories = page.locator("details.student-category[open]");
     await expect(openCategories).toHaveCount(1);
