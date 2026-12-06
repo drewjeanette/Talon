@@ -16,7 +16,8 @@ export function SupervisorOrganizer({ onClockChange, entries }: {
     if (item.key === "time-entries" || item.key === "corrections") {
       setSelected("supervisor-approvals");
       goTo("#approvals-heading", ".supervisor-section-bar");
-    } else {
+    } else if (item.key === "pay-stubs" || item.key === "stub-questions" || item.key === "report-ready") {
+      setSelected(item.key === "report-ready" ? "supervisor-reports" : "supervisor-stubs");
       goToTodo(item);
     }
   }

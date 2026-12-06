@@ -4,6 +4,7 @@ import { useAuth } from "../context/AuthContext";
 import { payPeriodLabel, timecardDate, type TimecardPeriod } from "../lib/timecards";
 import { downloadBlob, notifyWorkChanged, useWorkChanged } from "../lib/work";
 import { PersonSearch, type SearchablePerson } from "./PersonSearch";
+import { ToolTableCell } from "./ToolTableCell";
 
 interface DirectoryUser extends SearchablePerson {
   role: string;
@@ -413,11 +414,11 @@ export function PayrollReport({ embedded = false }: { embedded?: boolean }) {
       </p>
 
       {rows.length > 0 && (
-        <div className="table-scroll payroll-report__table" role="region" aria-label="Payroll report table" tabIndex={0}>
-          <table>
+        <div className="tool-table payroll-report__table" role="region" aria-label="Payroll report table">
+          <table role="table">
             <caption className="sr-only">Payroll report, sortable. {rows.length} rows.</caption>
-            <thead>
-              <tr>
+            <thead role="rowgroup">
+              <tr role="row">
                 {personRows && <th scope="col"><span className="sr-only">Compare</span></th>}
                 {COLUMNS.map((column) => (
                   <th key={column.key} scope="col" aria-sort={sort.key === column.key ? sort.direction : "none"} className={column.numeric ? "numeric" : undefined}>
@@ -430,37 +431,37 @@ export function PayrollReport({ embedded = false }: { embedded?: boolean }) {
                 <th scope="col">Review</th>
               </tr>
             </thead>
-            <tbody>
+            <tbody role="rowgroup">
               {rows.map((row) => {
                 const values = cellValues(row);
                 const employeeId = row.employeeIds[0];
                 return (
-                  <tr key={row.key}>
+                  <tr role="row" key={row.key}>
                     {personRows && (
-                      <td>
+                      <ToolTableCell label="Compare" className="tool-table__full">
                         <input type="checkbox" className="payroll-report__compare" checked={compareIds.includes(employeeId)} onChange={() => toggleCompare(employeeId)} aria-label={`Compare ${row.name}`} />
-                      </td>
+                      </ToolTableCell>
                     )}
                     {COLUMNS.map((column) => column.key === "name"
-                      ? <th key={column.key} scope="row">{values.name}</th>
-                      : <td key={column.key} className={column.numeric ? "numeric" : undefined} title={column.key === "chargeAccount" ? row.chargeAccountName : undefined}>{values[column.key]}</td>)}
-                    <td>{row.reviewStatus}</td>
+                      ? <th key={column.key} scope="row" role="rowheader">{values.name}</th>
+                      : <ToolTableCell label={column.label} key={column.key} className={column.numeric ? "numeric" : undefined} title={column.key === "chargeAccount" ? row.chargeAccountName : undefined}>{values[column.key]}</ToolTableCell>)}
+                    <ToolTableCell label="Review">{row.reviewStatus}</ToolTableCell>
                   </tr>
                 );
               })}
             </tbody>
-            <tfoot>
-              <tr>
-                {personRows && <td />}
-                <th scope="row">Total</th>
-                <td /><td /><td />
-                <td className="numeric">{hours(totals.regularMinutes)}</td>
-                <td className="numeric">{dollars(totals.regularCents)}</td>
-                <td className="numeric">{hours(totals.overtimeMinutes)}</td>
-                <td className="numeric">{dollars(totals.overtimeCents)}</td>
-                <td className="numeric">{hours(totalMinutes(totals))}</td>
-                <td className="numeric">{dollars(totalCents(totals))}</td>
-                <td />
+            <tfoot role="rowgroup">
+              <tr role="row">
+                {personRows && <td role="cell" className="tool-table__empty" />}
+                <th scope="row" role="rowheader">Total</th>
+                <td role="cell" className="tool-table__empty" /><td role="cell" className="tool-table__empty" /><td role="cell" className="tool-table__empty" />
+                <ToolTableCell label="Regular hours" className="numeric">{hours(totals.regularMinutes)}</ToolTableCell>
+                <ToolTableCell label="Regular pay" className="numeric">{dollars(totals.regularCents)}</ToolTableCell>
+                <ToolTableCell label="Overtime hours" className="numeric">{hours(totals.overtimeMinutes)}</ToolTableCell>
+                <ToolTableCell label="Overtime pay" className="numeric">{dollars(totals.overtimeCents)}</ToolTableCell>
+                <ToolTableCell label="Total hours" className="numeric">{hours(totalMinutes(totals))}</ToolTableCell>
+                <ToolTableCell label="Total pay" className="numeric">{dollars(totalCents(totals))}</ToolTableCell>
+                <td role="cell" className="tool-table__empty" />
               </tr>
             </tfoot>
           </table>
@@ -502,21 +503,21 @@ function PayComparison({ people, onClose }: { people: { id: number; lines: Repor
       <p className="pay-comparison__summary">
         {differing.length ? <>Different: <strong>{differing.join(", ")}</strong>. Highlighted cells differ from {people[0].row.name}.</> : "Every line item matches."}
       </p>
-      <div className="table-scroll" role="region" aria-label="Pay comparison" tabIndex={0}>
-        <table>
-          <thead>
-            <tr><th scope="col">Line item</th>{people.map((entry) => <th key={entry.id} scope="col">{entry.row.name}</th>)}</tr>
+      <div className="tool-table" role="region" aria-label="Pay comparison">
+        <table role="table">
+          <thead role="rowgroup">
+            <tr role="row"><th scope="col">Line item</th>{people.map((entry) => <th key={entry.id} scope="col">{entry.row.name}</th>)}</tr>
           </thead>
-          <tbody>
+          <tbody role="rowgroup">
             {items.map((item) => {
               const base = item.value(people[0]);
               return (
-                <tr key={item.label} className={differing.includes(item.label) ? "pay-comparison__row--differs" : undefined}>
-                  <th scope="row">{item.label}</th>
+                <tr role="row" key={item.label} className={differing.includes(item.label) ? "pay-comparison__row--differs" : undefined}>
+                  <th scope="row" role="rowheader">{item.label}</th>
                   {people.map((entry, index) => {
                     const value = item.value(entry);
                     const differs = index > 0 && value !== base;
-                    return <td key={entry.id} className={differs ? "pay-comparison__cell--differs" : undefined}>{value}{differs && <span className="sr-only"> (different)</span>}</td>;
+                    return <ToolTableCell label={entry.row.name} key={entry.id} className={differs ? "pay-comparison__cell--differs" : undefined}>{value}{differs && <span className="sr-only"> (different)</span>}</ToolTableCell>;
                   })}
                 </tr>
               );

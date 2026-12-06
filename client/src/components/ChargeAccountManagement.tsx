@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { api, ApiError } from "../api/client";
+import { ToolTableCell } from "./ToolTableCell";
 
 interface ChargeAccount {
   id: number;
@@ -87,19 +88,19 @@ export function ChargeAccountManagement() {
         </div>
         <button type="submit">Add charge account</button>
       </form>
-      <div className="table-scroll" role="region" aria-label="Charge accounts" tabIndex={0}>
-        <table>
+      <div className="tool-table" role="region" aria-label="Charge accounts">
+        <table role="table">
           <caption className="sr-only">Charge accounts</caption>
-          <thead><tr><th scope="col">Index</th><th scope="col">Name</th><th scope="col">Owning department</th><th scope="col">Active</th><th scope="col">Actions</th></tr></thead>
-          <tbody>
-            {accounts.length === 0 && <tr><td colSpan={5}>No charge accounts yet.</td></tr>}
+          <thead role="rowgroup"><tr role="row"><th scope="col">Index</th><th scope="col">Name</th><th scope="col">Owning department</th><th scope="col">Active</th><th scope="col">Actions</th></tr></thead>
+          <tbody role="rowgroup">
+            {accounts.length === 0 && <tr role="row"><td role="cell" colSpan={5}>No charge accounts yet.</td></tr>}
             {accounts.map((account) => (
-              <tr key={account.id}>
-                <th scope="row">{account.code}</th>
-                <td>{account.name}</td>
-                <td>{account.department ? `${account.department.code} - ${account.department.name}` : "—"}</td>
-                <td>{account.isActive ? "Yes" : "No"}</td>
-                <td><button type="button" className={account.isActive ? "button--secondary" : undefined} onClick={() => toggle(account)} aria-label={`${account.isActive ? "Retire" : "Reactivate"} ${account.code}`}>{account.isActive ? "Retire" : "Reactivate"}</button></td>
+              <tr role="row" key={account.id}>
+                <th scope="row" role="rowheader">{account.code}</th>
+                <ToolTableCell label="Name">{account.name}</ToolTableCell>
+                <ToolTableCell label="Owning department">{account.department ? `${account.department.code} - ${account.department.name}` : "—"}</ToolTableCell>
+                <ToolTableCell label="Active">{account.isActive ? "Yes" : "No"}</ToolTableCell>
+                <ToolTableCell label="Actions" className="tool-table__full"><button type="button" className={account.isActive ? "button--secondary" : undefined} onClick={() => toggle(account)} aria-label={`${account.isActive ? "Retire" : "Reactivate"} ${account.code}`}>{account.isActive ? "Retire" : "Reactivate"}</button></ToolTableCell>
               </tr>
             ))}
           </tbody>

@@ -432,11 +432,10 @@ html[data-theme="dark"] .talon-notification__dismiss:hover:not(:disabled) { back
 .supervisor-tools > h2 { margin:0 0 1rem; font-size:1.35rem; }
 .supervisor-tools .supervisor-tool[hidden],.supervisor-section-bar[hidden] { display:none; }
 .supervisor-tools[data-selected] .supervisor-tool > summary { display:none; }
-.supervisor-tools[data-selected] .supervisor-tool__content { border-top:0; }
-.supervisor-work-column:has(> .supervisor-tools[data-selected="supervisor-approvals"]) { display:contents; }
-.supervisor-tools[data-selected="supervisor-approvals"] { grid-column:1 / -1; min-width:0; }
-.supervisor-tools[data-selected="supervisor-approvals"] #supervisor-approvals { border:0; background:transparent; box-shadow:none; }
-.supervisor-tools[data-selected="supervisor-approvals"] .supervisor-tool__content { padding:0; }
+.supervisor-work-column:has(> .supervisor-tools[data-selected]) { display:contents; }
+.supervisor-tools[data-selected] { grid-column:1 / -1; min-width:0; }
+.supervisor-tools[data-selected] .supervisor-tool { border:0; background:transparent; box-shadow:none; }
+.supervisor-tools[data-selected] .supervisor-tool__content { padding:0; border:0; }
 .supervisor-section-bar { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:1rem; margin-bottom:1rem; padding:.8rem 1rem; border-radius:10px; background:#321653; color:#fff; }
 .supervisor-section-bar h2 { margin:0; color:#fff; font-size:1.15rem; }
 .supervisor-section-bar button { background:#fff; color:#321653; }

@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { api, ApiError } from "../api/client";
+import { ToolTableCell } from "./ToolTableCell";
 
 interface College {
   id: number;
@@ -173,11 +174,11 @@ export function DepartmentManagement() {
         </button>
       )}
 
-      <div className="table-scroll department-management__table" role="region" aria-label="Department list" tabIndex={0}>
-        <table>
+      <div className="tool-table department-management__table" role="region" aria-label="Department list">
+        <table role="table">
           <caption className="sr-only">All departments</caption>
-          <thead>
-            <tr>
+          <thead role="rowgroup">
+            <tr role="row">
               <th scope="col">Code</th>
               <th scope="col">Name</th>
               <th scope="col">College</th>
@@ -185,14 +186,14 @@ export function DepartmentManagement() {
               <th scope="col">Actions</th>
             </tr>
           </thead>
-          <tbody>
+          <tbody role="rowgroup">
             {departments.map((dept) => {
               const isEditing = editingId === dept.id;
               return (
-                <tr key={dept.id}>
+                <tr role="row" key={dept.id}>
                   {isEditing && draft ? (
                     <>
-                      <td>
+                      <ToolTableCell label="Code">
                         <label htmlFor={`edit-code-${dept.id}`} className="sr-only">
                           Code
                         </label>
@@ -202,14 +203,14 @@ export function DepartmentManagement() {
                           onChange={(e) => setDraft({ ...draft, code: e.target.value })}
                           maxLength={40}
                         />
-                      </td>
-                      <td>
+                      </ToolTableCell>
+                      <ToolTableCell label="Name">
                         <label htmlFor={`edit-name-${dept.id}`} className="sr-only">
                           Name
                         </label>
                         <input id={`edit-name-${dept.id}`} value={draft.name} onChange={(e) => setDraft({ ...draft, name: e.target.value })} />
-                      </td>
-                      <td>
+                      </ToolTableCell>
+                      <ToolTableCell label="College">
                         <label htmlFor={`edit-college-${dept.id}`} className="sr-only">
                           College
                         </label>
@@ -225,8 +226,8 @@ export function DepartmentManagement() {
                             </option>
                           ))}
                         </select>
-                      </td>
-                      <td>
+                      </ToolTableCell>
+                      <ToolTableCell label="Active">
                         <label htmlFor={`edit-active-${dept.id}`} className="sr-only">
                           Active
                         </label>
@@ -236,27 +237,29 @@ export function DepartmentManagement() {
                           checked={draft.isActive}
                           onChange={(e) => setDraft({ ...draft, isActive: e.target.checked })}
                         />
-                      </td>
-                      <td className="button-row">
-                        <button type="button" onClick={() => saveEdit(dept.id)}>
-                          Save
-                        </button>
-                        <button type="button" onClick={cancelEdit}>
-                          Cancel
-                        </button>
-                      </td>
+                      </ToolTableCell>
+                      <ToolTableCell label="Actions" className="tool-table__full">
+                        <div className="button-row">
+                          <button type="button" onClick={() => saveEdit(dept.id)}>
+                            Save
+                          </button>
+                          <button type="button" onClick={cancelEdit}>
+                            Cancel
+                          </button>
+                        </div>
+                      </ToolTableCell>
                     </>
                   ) : (
                     <>
-                      <td>{dept.code}</td>
-                      <td>{dept.name}</td>
-                      <td>{dept.college?.name ?? "Unassigned"}</td>
-                      <td>{dept.isActive ? "Yes" : "No"}</td>
-                      <td>
+                      <ToolTableCell label="Code">{dept.code}</ToolTableCell>
+                      <ToolTableCell label="Name">{dept.name}</ToolTableCell>
+                      <ToolTableCell label="College">{dept.college?.name ?? "Unassigned"}</ToolTableCell>
+                      <ToolTableCell label="Active">{dept.isActive ? "Yes" : "No"}</ToolTableCell>
+                      <ToolTableCell label="Actions" className="tool-table__full">
                         <button type="button" onClick={() => startEdit(dept)} aria-label={`Edit ${dept.name}`}>
                           Edit
                         </button>
-                      </td>
+                      </ToolTableCell>
                     </>
                   )}
                 </tr>

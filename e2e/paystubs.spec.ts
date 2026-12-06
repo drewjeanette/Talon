@@ -100,47 +100,48 @@ test("a student downloads their pay stub as a PDF", async ({ page }) => {
   await expectAccessible(page);
 });
 
-test("admin approves several student pay stubs at once", async ({ page }) => {
+test("admin approves student pay stubs directly from their rows", async ({ page }) => {
   await signInToDashboard(page, ACCOUNTS.ADMIN);
   await openAdminTool(page, "Time Entry Approvals");
   const section = page.locator(".team-pay-stubs");
-  const pending = section.getByRole("checkbox", { name: /^Select pay stub for/ });
+  const pending = section.getByRole("button", { name: /^Approve pay stub for/ });
   await expect(pending.first()).toBeVisible();
   const before = await pending.count();
   expect(before).toBeGreaterThanOrEqual(2);
-  await pending.nth(0).check();
-  await pending.nth(1).check();
-  await section.getByRole("button", { name: "Approve selected (2)" }).click();
-  await expect(section.locator(":scope > .status-message")).toHaveText("Approved 2 pay stubs.");
-  await expect(pending).toHaveCount(before - 2);
+  for (const remaining of [before - 1, before - 2]) {
+    await pending.first().click();
+    await expect(section.locator(":scope > .status-message")).toHaveText(/^Approved the pay stub for/);
+    await expect(pending).toHaveCount(remaining);
+  }
   await expectAccessible(page);
 });
 
-test("a question flagged on a pay stub goes to the student's supervisor until answered", async ({ page }, testInfo) => {
+test("a supervisor can still answer an existing pay stub question", async ({ page, request }, testInfo) => {
   const question = `Was a tutoring shift missed? (${testInfo.project.name})`;
-  await signInToDashboard(page, ACCOUNTS.ADMIN);
-  await openAdminTool(page, "Time Entry Approvals");
-  const section = page.locator(".team-pay-stubs");
-  await section.getByLabel("Show reviewed stubs").check();
-  await section.getByRole("button", { name: "Flag a question on Robert Hale's pay stub" }).click();
-  await section.getByLabel("Question about this pay stub").fill(question);
-  await section.getByRole("button", { name: "Send question" }).click();
-  await expect(section.locator(":scope > .status-message")).toHaveText("Question sent about Robert Hale's pay stub.");
-  await expect(section.getByRole("rowheader", { name: /Robert Hale/ })).toContainText(question);
-  await expectAccessible(page);
+  const login = await request.post("/api/auth/login", { data: { email: ACCOUNTS.ADMIN, password: SEED_PASSWORD } });
+  expect(login.ok()).toBe(true);
+  const { accessToken } = await login.json();
+  const headers = { Authorization: `Bearer ${accessToken}` };
+  const response = await request.get("/api/payroll/team-stubs", { headers });
+  expect(response.ok()).toBe(true);
+  const stubs = await response.json() as { id: number; employeeName: string }[];
+  const robert = stubs.find((stub) => stub.employeeName === "Robert Hale");
+  expect(robert).toBeDefined();
+  expect((await request.post(`/api/payroll/stubs/${robert!.id}/flag`, { headers, data: { note: question } })).ok()).toBe(true);
 
-  await switchUser(page, PEOPLE.SECOND_SUPERVISOR);
+  await signInToDashboard(page, PEOPLE.SECOND_SUPERVISOR);
   const todos = page.getByRole("region", { name: "To-Dos" });
   await expect(todos.getByRole("button", { name: /Answer pay stub questions/ })).toBeVisible();
   await todos.getByRole("button", { name: /Answer pay stub questions/ }).click();
   await expect(page.locator("#team-paystubs-heading")).toBeFocused();
-  const stubs = page.locator(".team-pay-stubs");
-  await stubs.getByLabel("Show reviewed stubs").check();
-  await stubs.getByRole("button", { name: "Answer question on Robert Hale's pay stub" }).click();
-  await stubs.getByLabel("Answer", { exact: true }).fill("Checked the timecard; nothing was missed.");
-  await stubs.getByRole("button", { name: "Mark answered" }).click();
-  await expect(stubs.locator(":scope > .status-message")).toHaveText("Marked the question on Robert Hale's pay stub as answered.");
-  await expect(stubs.getByRole("rowheader", { name: /Robert Hale/ })).toContainText("Answered");
+  const section = page.locator(".team-pay-stubs");
+  await expect(section.getByRole("rowheader", { name: /Robert Hale/ })).toContainText(question);
+  await section.getByLabel("Show reviewed stubs").check();
+  await section.getByRole("button", { name: "Answer question on Robert Hale's pay stub" }).click();
+  await section.getByLabel("Answer", { exact: true }).fill("Checked the timecard; nothing was missed.");
+  await section.getByRole("button", { name: "Mark answered" }).click();
+  await expect(section.locator(":scope > .status-message")).toHaveText("Marked the question on Robert Hale's pay stub as answered.");
+  await expect(section.getByRole("rowheader", { name: /Robert Hale/ })).toContainText("Answered");
   await expectAccessible(page);
 });
 

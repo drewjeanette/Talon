@@ -4,6 +4,7 @@ import { displayName } from "../lib/nameSearch";
 import { PersonSearch } from "./PersonSearch";
 import { StudentReports } from "./StudentReports";
 import { useAuth } from "../context/AuthContext";
+import { ToolTableCell } from "./ToolTableCell";
 
 interface OrgUser {
   id: number;
@@ -327,11 +328,11 @@ export function UserManagement() {
         <PersonSearch label="Find people" people={people} value={filter} onChange={setFilter} multiple />
       </div>
 
-      <div className="table-scroll" role="region" aria-label="All users" tabIndex={0}>
-        <table>
+      <div className="tool-table" role="region" aria-label="All users">
+        <table role="table">
           <caption className="sr-only">All users</caption>
-          <thead>
-            <tr>
+          <thead role="rowgroup">
+            <tr role="row">
               <th scope="col">Name</th>
               <th scope="col">Email</th>
               <th scope="col">Role</th>
@@ -342,11 +343,11 @@ export function UserManagement() {
               <th scope="col">Actions</th>
             </tr>
           </thead>
-          <tbody>
+          <tbody role="rowgroup">
             {shown.map((u) => editingId === u.id && draft ? (
-              <tr key={u.id} className="user-management__editing">
-                <th scope="row">{displayName(u)}</th>
-                <td colSpan={7}>
+              <tr role="row" key={u.id} className="user-management__editing">
+                <th scope="row" role="rowheader">{displayName(u)}</th>
+                <td role="cell" colSpan={7}>
                   <div className="user-management__edit">
                     <div className="form-row">
                       <label htmlFor={`edit-preferred-${u.id}`}>Preferred name</label>
@@ -419,21 +420,21 @@ export function UserManagement() {
                 </td>
               </tr>
             ) : (
-              <tr key={u.id}>
-                <th scope="row">{displayName(u)}</th>
-                <td>{u.email}</td>
-                <td>{u.role}</td>
-                <td>{u.department?.name ?? "—"}</td>
-                <td>{u.role === "STUDENT" && u.jobs.length
+              <tr role="row" key={u.id}>
+                <th scope="row" role="rowheader">{displayName(u)}</th>
+                <ToolTableCell label="Email">{u.email}</ToolTableCell>
+                <ToolTableCell label="Role">{u.role}</ToolTableCell>
+                <ToolTableCell label="Home department">{u.department?.name ?? "—"}</ToolTableCell>
+                <ToolTableCell label="Title">{u.role === "STUDENT" && u.jobs.length
                   ? u.jobs.map((job) => <span key={job.id} className="user-management__job">{job.title}{job.chargeAccount ? ` (${job.chargeAccount.code})` : ""}</span>)
-                  : <span title={u.chargeAccount?.name}>{u.chargeAccount?.code ?? "—"}</span>}</td>
-                <td>{u.role === "STUDENT" ? (u.supervisors.map((s) => s.name).join(", ") || "None assigned") : "—"}</td>
-                <td>{u.isActive ? "Yes" : "No"}</td>
-                <td>
+                  : <span title={u.chargeAccount?.name}>{u.chargeAccount?.code ?? "—"}</span>}</ToolTableCell>
+                <ToolTableCell label="Supervisors">{u.role === "STUDENT" ? (u.supervisors.map((s) => s.name).join(", ") || "None assigned") : "—"}</ToolTableCell>
+                <ToolTableCell label="Active">{u.isActive ? "Yes" : "No"}</ToolTableCell>
+                <ToolTableCell label="Actions" className="tool-table__full">
                   <div className="button-row">
                     <button type="button" onClick={() => startEdit(u)} aria-label={`Edit ${displayName(u)}`}>Edit</button>
                   </div>
-                </td>
+                </ToolTableCell>
               </tr>
             ))}
           </tbody>

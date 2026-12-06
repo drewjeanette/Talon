@@ -6,6 +6,7 @@ interface TimeEntry {
   reviewedBy?: string | null;
   rejectionReason?: string | null;
 }
+import { ToolTableCell } from "./ToolTableCell";
 
 function formatHours(entry: TimeEntry): string {
   if (!entry.clockOut) return "—";
@@ -15,11 +16,11 @@ function formatHours(entry: TimeEntry): string {
 
 export function TimesheetTable({ entries, caption }: { entries: TimeEntry[]; caption: string }) {
   return (
-    <div className="timesheet table-scroll" role="region" aria-label={caption} tabIndex={0}>
-      <table>
+    <div className="timesheet tool-table" role="region" aria-label={caption}>
+      <table role="table">
         <caption>{caption}</caption>
-        <thead>
-          <tr>
+        <thead role="rowgroup">
+          <tr role="row">
             <th scope="col">Clock In</th>
             <th scope="col">Clock Out</th>
             <th scope="col">Hours</th>
@@ -28,20 +29,20 @@ export function TimesheetTable({ entries, caption }: { entries: TimeEntry[]; cap
             <th scope="col">Decision Reason</th>
           </tr>
         </thead>
-        <tbody>
+        <tbody role="rowgroup">
           {entries.length === 0 && (
-            <tr>
-              <td colSpan={6}>No time entries have been recorded yet.</td>
+            <tr role="row">
+              <td role="cell" colSpan={6}>No time entries have been recorded yet.</td>
             </tr>
           )}
           {entries.map((entry) => (
-            <tr key={entry.id}>
-              <td>{new Date(entry.clockIn).toLocaleString()}</td>
-              <td>{entry.clockOut ? new Date(entry.clockOut).toLocaleString() : "In progress"}</td>
-              <td>{formatHours(entry)}</td>
-              <td>{entry.status}</td>
-              <td>{entry.reviewedBy ? <span className="talon-action-signature">{entry.reviewedBy}</span> : "—"}</td>
-              <td>{entry.rejectionReason ?? "—"}</td>
+            <tr role="row" key={entry.id}>
+              <ToolTableCell label="Clock In">{new Date(entry.clockIn).toLocaleString()}</ToolTableCell>
+              <ToolTableCell label="Clock Out">{entry.clockOut ? new Date(entry.clockOut).toLocaleString() : "In progress"}</ToolTableCell>
+              <ToolTableCell label="Hours">{formatHours(entry)}</ToolTableCell>
+              <ToolTableCell label="Status">{entry.status}</ToolTableCell>
+              <ToolTableCell label="Reviewed By">{entry.reviewedBy ? <span className="talon-action-signature">{entry.reviewedBy}</span> : "—"}</ToolTableCell>
+              <ToolTableCell label="Decision Reason">{entry.rejectionReason ?? "—"}</ToolTableCell>
             </tr>
           ))}
         </tbody>
