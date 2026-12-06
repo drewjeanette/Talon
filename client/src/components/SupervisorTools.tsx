@@ -7,13 +7,12 @@ import { PayStubList } from "./PayStubList";
 import { TeamPayStubStatus } from "./TeamPayStubStatus";
 import { TimesheetTable } from "./TimesheetTable";
 
-function Category({ id, title, description, icon, children, selected, onSelect, onReveal }: {
+function Category({ id, title, description, icon, children, selected, onSelect }: {
   id: string; title: string; description: string; icon: string; children: ReactNode;
-  selected: string | null; onSelect: (id: string) => void; onReveal: (id: string) => void;
+  selected: string | null; onSelect: (id: string) => void;
 }) {
   return (
-    <details id={id} className="supervisor-tool" open={selected === id} hidden={selected !== null && selected !== id}
-      onToggle={(event) => { if (event.currentTarget.open) onReveal(id); }}>
+    <details id={id} className="supervisor-tool" open={selected === id} hidden={selected !== null && selected !== id}>
       <summary id={`${id}-trigger`} aria-labelledby={`${id}-title`} aria-describedby={`${id}-description`}
         onClick={(event) => { event.preventDefault(); onSelect(id); }}>
         <span className="supervisor-tool__icon" aria-hidden="true">
@@ -51,7 +50,7 @@ export function SupervisorTools({ entries, selected, onSelect }: {
     onSelect(null);
     goTo(`#${selected}-trigger`);
   }
-  const navigation = { selected, onSelect: selectCategory, onReveal: onSelect };
+  const navigation = { selected, onSelect: selectCategory };
   return (
     <section className="supervisor-tools" aria-label="Supervisor tools" data-selected={selected ?? undefined}>
       <h2 id="supervisor-tools-heading" hidden={selected !== null}>Supervisor Tools</h2>
@@ -63,7 +62,7 @@ export function SupervisorTools({ entries, selected, onSelect }: {
         <Category {...navigation} id="supervisor-approvals" title="Time Entry Approvals" description="Review clock entries, missed punches, and time corrections." icon="M20 6 9 17l-5-5">
           <ApprovalQueue active={selected === "supervisor-approvals"} />
         </Category>
-        <Category {...navigation} id="supervisor-stubs" title="Student Pay Stubs" description="Review student pay stubs and answer payroll questions." icon="M6 3h9l3 3v15H6z M14 3v4h4 M9 11h6 M9 15h6">
+        <Category {...navigation} id="supervisor-stubs" title="Student Pay Stubs" description="Review student hours and pay, and approve or reject pay stubs." icon="M6 3h9l3 3v15H6z M14 3v4h4 M9 11h6 M9 15h6">
           <TeamPayStubStatus />
         </Category>
         <Category {...navigation} id="supervisor-rates" title="Student Hourly Pay Rates" description="Manage hourly rates for students assigned to you." icon="M3 5h18v14H3z M7 9h10 M7 13h4 M15 13h2">

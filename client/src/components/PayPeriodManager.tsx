@@ -4,6 +4,7 @@ import { timecardDate } from "../lib/timecards";
 import { notifyWorkChanged } from "../lib/work";
 import { DateField } from "./DateField";
 import { PayrollReport } from "./PayrollReport";
+import { ToolTableCell } from "./ToolTableCell";
 
 interface PayPeriod {
   id: number;
@@ -131,11 +132,11 @@ export function PayPeriodManager() {
       </form>
 
 
-      <div className="table-scroll" role="region" aria-label="Existing pay periods" tabIndex={0}>
-        <table>
+      <div className="tool-table" role="region" aria-label="Existing pay periods">
+        <table role="table">
           <caption className="sr-only">Existing pay periods</caption>
-          <thead>
-            <tr>
+          <thead role="rowgroup">
+            <tr role="row">
               <th scope="col">Type</th>
               <th scope="col">Range</th>
               <th scope="col">Pay date</th>
@@ -143,32 +144,34 @@ export function PayPeriodManager() {
               <th scope="col">Actions</th>
             </tr>
           </thead>
-          <tbody>
+          <tbody role="rowgroup">
             {periods.map((p) => (
-              <tr key={p.id}>
-                <td>{p.type}</td>
-                <td>
+              <tr role="row" key={p.id}>
+                <ToolTableCell label="Type">{p.type}</ToolTableCell>
+                <ToolTableCell label="Range">
                   {dateLabel(p.startDate)} - {dateLabel(p.endDate)}
-                </td>
-                <td>{dateLabel(p.payDate)}</td>
-                <td>{p.status}</td>
-                <td className="button-row">
-                  <button type="button" onClick={() => handleGenerate(p.id)} disabled={p.status === "CLOSED" || p.id === editingId} aria-label={`Generate pay stubs for ${dateLabel(p.startDate)} through ${dateLabel(p.endDate)}`}>
-                    Generate stubs
-                  </button>
-                  <button type="button" onClick={() => handleFinalize(p.id)} disabled={p.status !== "PROCESSING" || p.id === editingId} aria-label={`Finalize pay period ${dateLabel(p.startDate)} through ${dateLabel(p.endDate)}`}>
-                    Finalize
-                  </button>
-                  <button type="button" disabled={p.reportRowCount > 0 || saving}
-                    aria-label={`Edit pay period ${dateLabel(p.startDate)} through ${dateLabel(p.endDate)}`}
-                    aria-expanded={p.id === editingId}
-                    onClick={(event) => {
-                      editButton.current = event.currentTarget;
-                      setEditing(p);
-                      setMessage(null);
-                      if (p.id === editingId) editForm.current?.querySelector("input")?.focus();
-                    }}>Edit</button>
-                </td>
+                </ToolTableCell>
+                <ToolTableCell label="Pay date">{dateLabel(p.payDate)}</ToolTableCell>
+                <ToolTableCell label="Status">{p.status}</ToolTableCell>
+                <ToolTableCell label="Actions" className="tool-table__full">
+                  <div className="button-row">
+                    <button type="button" onClick={() => handleGenerate(p.id)} disabled={p.status === "CLOSED" || p.id === editingId} aria-label={`Generate pay stubs for ${dateLabel(p.startDate)} through ${dateLabel(p.endDate)}`}>
+                      Generate stubs
+                    </button>
+                    <button type="button" onClick={() => handleFinalize(p.id)} disabled={p.status !== "PROCESSING" || p.id === editingId} aria-label={`Finalize pay period ${dateLabel(p.startDate)} through ${dateLabel(p.endDate)}`}>
+                      Finalize
+                    </button>
+                    <button type="button" disabled={p.reportRowCount > 0 || saving}
+                      aria-label={`Edit pay period ${dateLabel(p.startDate)} through ${dateLabel(p.endDate)}`}
+                      aria-expanded={p.id === editingId}
+                      onClick={(event) => {
+                        editButton.current = event.currentTarget;
+                        setEditing(p);
+                        setMessage(null);
+                        if (p.id === editingId) editForm.current?.querySelector("input")?.focus();
+                      }}>Edit</button>
+                  </div>
+                </ToolTableCell>
               </tr>
             ))}
           </tbody>

@@ -3,6 +3,7 @@ import { api, ApiError } from "../api/client";
 import { payPeriodLabel } from "../lib/timecards";
 import { downloadBlob, notifyWorkChanged } from "../lib/work";
 import { PersonSearch } from "./PersonSearch";
+import { ToolTableCell } from "./ToolTableCell";
 
 interface TeamStub {
   id: number;
@@ -28,17 +29,16 @@ interface TeamStub {
   payPeriod: { id: number; type: "BIWEEKLY" | "MONTHLY"; startDate: string; endDate: string; payDate: string };
 }
 
-type Form = { kind: "reject" | "flag" | "resolve"; id: number } | null;
+type Form = { kind: "reject" | "resolve"; id: number } | null;
 
 const FORM_COPY = {
   reject: { label: "Reason for rejection", submit: "Submit rejection", placeholder: "Explain what needs to be corrected." },
-  flag: { label: "Question about this pay stub", submit: "Send question", placeholder: "Example: Overtime looks high. Was a shift entered twice?" },
   resolve: { label: "Answer", submit: "Mark answered", placeholder: "Explain what was found or fixed." },
 } as const;
 
 const date = (value: string) => new Date(value).toLocaleDateString();
 
-/** Student pay stubs for review: approve one at a time or several at once. */
+/** Student pay stubs for individual review. */
 export function TeamPayStubStatus() {
   const [stubs, setStubs] = useState<TeamStub[]>([]);
   const [periods, setPeriods] = useState<TeamStub["payPeriod"][]>([]);
@@ -46,15 +46,12 @@ export function TeamPayStubStatus() {
   const [form, setForm] = useState<Form>(null);
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
-  const [selected, setSelected] = useState<number[]>([]);
   const [people, setPeople] = useState<number[]>([]);
   const [periodId, setPeriodId] = useState("");
   const [showDone, setShowDone] = useState(false);
 
   async function load() {
-    const data = await api.get<TeamStub[]>("/payroll/team-stubs");
-    setStubs(data);
-    setSelected((ids) => ids.filter((id) => data.some((stub) => stub.id === id && stub.reviewStatus === "PENDING")));
+    setStubs(await api.get<TeamStub[]>("/payroll/team-stubs"));
   }
 
   useEffect(() => {
@@ -73,8 +70,6 @@ export function TeamPayStubStatus() {
     (!people.length || people.includes(stub.employeeId)) &&
     (!periodId || stub.payPeriod.id === Number(periodId))
   );
-  const pendingShown = shown.filter((stub) => stub.reviewStatus === "PENDING");
-  const allSelected = pendingShown.length > 0 && pendingShown.every((stub) => selected.includes(stub.id));
 
   async function run(action: () => Promise<unknown>, success: string) {
     setBusy(true);
@@ -97,11 +92,6 @@ export function TeamPayStubStatus() {
     return run(() => api.patch(`/payroll/team-stubs/${stub.id}/review`, { status: "APPROVED" }), `Approved the pay stub for ${stub.employeeName}.`);
   }
 
-  function approveSelected() {
-    const count = selected.length;
-    return run(() => api.post("/payroll/team-stubs/approve", { ids: selected }), `Approved ${count} pay stub${count === 1 ? "" : "s"}.`).then(() => setSelected([]));
-  }
-
   function submitForm(stub: TeamStub) {
     if (!form) return;
     if (text.trim().length < 3) {
@@ -110,7 +100,6 @@ export function TeamPayStubStatus() {
     }
     const body = text.trim();
     if (form.kind === "reject") return run(() => api.patch(`/payroll/team-stubs/${stub.id}/review`, { status: "REJECTED", reason: body }), `Rejected the pay stub for ${stub.employeeName}.`);
-    if (form.kind === "flag") return run(() => api.post(`/payroll/stubs/${stub.id}/flag`, { note: body }), `Question sent about ${stub.employeeName}'s pay stub.`);
     return run(() => api.post(`/payroll/stubs/${stub.id}/resolve-flag`, { resolution: body }), `Marked the question on ${stub.employeeName}'s pay stub as answered.`);
   }
 
@@ -144,15 +133,11 @@ export function TeamPayStubStatus() {
         </div>
         <label className="stub-review__toggle"><input type="checkbox" checked={showDone} onChange={(event) => setShowDone(event.target.checked)} /> Show reviewed stubs</label>
       </div>
-      <div className="stub-review__batch">
-        <button type="button" className="approval-queue__approve" onClick={approveSelected} disabled={busy || selected.length === 0}>Approve selected ({selected.length})</button>
-      </div>
-      <div className="table-scroll" role="region" aria-label="Student pay stub review" tabIndex={0}>
-        <table>
-          <caption className="sr-only">Student pay stubs. Select pending stubs to approve them together.</caption>
-          <thead>
-            <tr>
-              <th scope="col"><input type="checkbox" aria-label="Select all pending pay stubs shown" checked={allSelected} disabled={pendingShown.length === 0} onChange={() => setSelected(allSelected ? [] : pendingShown.map((stub) => stub.id))} /></th>
+      <div className="tool-table" role="region" aria-label="Student pay stub review">
+        <table role="table">
+          <caption className="sr-only">Student pay stubs</caption>
+          <thead role="rowgroup">
+            <tr role="row">
               <th scope="col">Student</th>
               <th scope="col">Pay period</th>
               <th scope="col">Rate</th>
@@ -165,12 +150,11 @@ export function TeamPayStubStatus() {
               <th scope="col">Actions</th>
             </tr>
           </thead>
-          <tbody>
-            {shown.length === 0 && <tr><td colSpan={11}>No student pay stubs match the selected filters.</td></tr>}
+          <tbody role="rowgroup">
+            {shown.length === 0 && <tr role="row"><td role="cell" colSpan={10}>No student pay stubs match the selected filters.</td></tr>}
             {shown.map((stub) => (
-              <tr key={stub.id}>
-                <td>{stub.reviewStatus === "PENDING" && <input type="checkbox" checked={selected.includes(stub.id)} onChange={() => setSelected((ids) => (ids.includes(stub.id) ? ids.filter((id) => id !== stub.id) : [...ids, stub.id]))} aria-label={`Select pay stub for ${stub.employeeName}`} />}</td>
-                <th scope="row">
+              <tr role="row" key={stub.id}>
+                <th scope="row" role="rowheader">
                   {stub.employeeName}
                   <small className="stub-review__meta">{[stub.department, stub.chargeAccount].filter(Boolean).join(" · ")}</small>
                   {stub.flag && (
@@ -180,27 +164,25 @@ export function TeamPayStubStatus() {
                     </small>
                   )}
                 </th>
-                <td>{date(stub.payPeriod.startDate)} – {date(stub.payPeriod.endDate)}<small className="stub-review__meta">Pay date {date(stub.payPeriod.payDate)}</small></td>
-                <td>{stub.hourlyRate === null ? "Salary" : `$${stub.hourlyRate}`}</td>
-                <td className="numeric">{stub.regularHours}</td>
-                <td className="numeric">${stub.regularPay}</td>
-                <td className="numeric">{stub.overtimeHours}</td>
-                <td className="numeric">${stub.overtimePay}</td>
-                <td className="numeric">${stub.grossPay}</td>
-                <td className="review-status">
+                <ToolTableCell label="Pay period">{date(stub.payPeriod.startDate)} – {date(stub.payPeriod.endDate)}<small className="stub-review__meta">Pay date {date(stub.payPeriod.payDate)}</small></ToolTableCell>
+                <ToolTableCell label="Rate">{stub.hourlyRate === null ? "Salary" : `$${stub.hourlyRate}`}</ToolTableCell>
+                <ToolTableCell label="Regular hours" className="numeric">{stub.regularHours}</ToolTableCell>
+                <ToolTableCell label="Regular pay" className="numeric">${stub.regularPay}</ToolTableCell>
+                <ToolTableCell label="Overtime hours" className="numeric">{stub.overtimeHours}</ToolTableCell>
+                <ToolTableCell label="Overtime pay" className="numeric">${stub.overtimePay}</ToolTableCell>
+                <ToolTableCell label="Gross pay" className="numeric">${stub.grossPay}</ToolTableCell>
+                <ToolTableCell label="Review" className="review-status">
                   <strong className={`decision ${stub.reviewStatus === "APPROVED" ? "approved" : stub.reviewStatus === "REJECTED" ? "rejected" : ""}`}>{stub.reviewStatus}</strong>
                   {stub.reviewedBy && <small className="stub-review-reason">by <span className="talon-action-signature">{stub.reviewedBy}</span></small>}
                   {stub.reviewReason && <small className="stub-review-reason">{stub.reviewReason}</small>}
-                </td>
-                <td>
+                </ToolTableCell>
+                <ToolTableCell label="Actions" className="tool-table__full">
                   <div className="button-row stub-review__actions">
                     {stub.reviewStatus === "PENDING" && <>
                       <button type="button" className="approval-queue__approve" disabled={busy} onClick={() => approve(stub)} aria-label={`Approve pay stub for ${stub.employeeName}`}>Approve</button>
                       <button type="button" className="button--danger" disabled={busy} onClick={() => openForm("reject", stub.id)} aria-label={`Reject pay stub for ${stub.employeeName}`}>Reject</button>
                     </>}
-                    {stub.flag?.open
-                      ? <button type="button" className="button--secondary" disabled={busy} onClick={() => openForm("resolve", stub.id)} aria-label={`Answer question on ${stub.employeeName}'s pay stub`}>Answer question</button>
-                      : <button type="button" className="button--secondary" disabled={busy} onClick={() => openForm("flag", stub.id)} aria-label={`Flag a question on ${stub.employeeName}'s pay stub`}>Flag question</button>}
+                    {stub.flag?.open && <button type="button" className="button--secondary" disabled={busy} onClick={() => openForm("resolve", stub.id)} aria-label={`Answer question on ${stub.employeeName}'s pay stub`}>Answer question</button>}
                     <button type="button" className="button--secondary" onClick={() => downloadPdf(stub)} aria-label={`Download PDF of ${stub.employeeName}'s pay stub`}>PDF</button>
                   </div>
                   {form?.id === stub.id && (
@@ -213,7 +195,7 @@ export function TeamPayStubStatus() {
                       </div>
                     </div>
                   )}
-                </td>
+                </ToolTableCell>
               </tr>
             ))}
           </tbody>

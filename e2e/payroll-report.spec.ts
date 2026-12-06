@@ -6,6 +6,8 @@ import { ACCOUNTS, PEOPLE, SEED_PASSWORD, expectAccessible, openAdminTool, openS
 // The seed's previous bi-weekly period is generated: Chris and Sophie both earn
 // $11.50/hour, but Sophie worked 5 hours of overtime and is charged to the
 // NSF grant (G21047) even though her home department is Computer Science.
+const SEEDED_BIWEEKLY_PERIOD = "3";
+const SEEDED_MONTHLY_PERIOD = "4";
 
 test("admin can use the trimmed payroll fields with keyboard focus", async ({ page }, testInfo) => {
   await signInToDashboard(page, ACCOUNTS.ADMIN);
@@ -78,6 +80,7 @@ test("admin compares two students side by side and sees which line items differ"
   await signInToDashboard(page, ACCOUNTS.ADMIN);
   await openAdminTool(page, "Generate Payroll and Pay Periods");
   const report = page.locator(".payroll-report");
+  await report.getByLabel("Pay period").selectOption(SEEDED_BIWEEKLY_PERIOD);
   await expect(report.locator(".talon-report-status")).toContainText("report lines loaded");
 
   await pickPerson(page, "People", "sabrina supervisor", "Sabrina Supervisor", report);
@@ -113,6 +116,7 @@ test("admin filters and groups the report by charge account and downloads what t
   await signInToDashboard(page, ACCOUNTS.ADMIN);
   await openAdminTool(page, "Generate Payroll and Pay Periods");
   const report = page.locator(".payroll-report");
+  await report.getByLabel("Pay period").selectOption(SEEDED_BIWEEKLY_PERIOD);
   await expect(report.locator(".talon-report-status")).toContainText("report lines loaded");
   const table = report.getByRole("region", { name: "Payroll report table" });
 
@@ -147,8 +151,7 @@ test("monthly reports include hours worked", async ({ page }) => {
   await signInToDashboard(page, ACCOUNTS.ADMIN);
   await openAdminTool(page, "Generate Payroll and Pay Periods");
   const report = page.locator(".payroll-report");
-  const monthly = report.getByLabel("Pay period").locator("option", { hasText: /^Monthly/ }).filter({ hasNotText: "No payroll data" });
-  await report.getByLabel("Pay period").selectOption(await monthly.first().getAttribute("value") ?? "");
+  await report.getByLabel("Pay period").selectOption(SEEDED_MONTHLY_PERIOD);
   const row = report.getByRole("row", { name: /William Turner/ });
   await expect(row).toBeVisible();
   // William is a monthly-paid hourly student: hours are reported, not just dollars.

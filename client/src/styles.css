@@ -362,8 +362,6 @@ textarea { width:100%; min-height:84px; padding:.55rem; border:1px solid var(--b
 .rejected-time li { display:grid; gap:.5rem; padding:1rem; border:1px solid var(--border); border-left:4px solid var(--tt-gold); border-radius:8px; overflow-wrap:anywhere; }
 .rejected-time .button-row { flex-wrap:wrap; }
 .team-pay-stubs { grid-column:1 / -1; }
-.team-pay-stubs table { min-width:980px; }
-.review-status { min-width:190px; }
 .decision { font-weight:900; }
 .approved { color:var(--success,#247a3b); }
 .rejected { color:var(--danger,#9b1c1c); }
@@ -662,18 +660,16 @@ html[data-theme="dark"] button.button--danger:hover:not(:disabled) {
 .payroll-report__intro,.approval-queue__intro,.pay-rate-manager__intro { margin:0 0 1rem; color:var(--text-muted,#625c6b); }
 .payroll-report__request { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:.75rem; margin:0 0 1rem; padding:.7rem .9rem; border-left:4px solid var(--tt-gold,#c9a13b); border-radius:6px; background:#fff8dc; }
 .payroll-report__request p { margin:0; }
-.payroll-report__filters { display:grid; grid-template-columns:repeat(auto-fit,minmax(210px,1fr)); gap:.25rem 1rem; align-items:start; }
+.payroll-report__filters { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr)); gap:.25rem 1rem; align-items:start; }
 .payroll-report__filters select { width:100%; }
 .payroll-report__actions { display:flex; flex-wrap:wrap; gap:.65rem; align-items:center; margin-top:.25rem; }
-.payroll-report__table { max-height:min(70vh,40rem); overflow:auto; border:1px solid var(--border); border-radius:10px; }
-.payroll-report__table table { min-width:960px; font-size:.92rem; }
+.payroll-report__table table { font-size:.92rem; }
 .payroll-report__table th,.payroll-report__table td { padding:.5rem .55rem; }
 .payroll-report__filters .person-search { grid-column:span 2; }
 @media (max-width:700px) { .payroll-report__filters .person-search { grid-column:auto; } }
-.payroll-report__table thead th { position:sticky; top:0; z-index:1; }
 .payroll-report__table tfoot th,.payroll-report__table tfoot td { font-weight:800; background:var(--table-header,#efecf5); border-top:2px solid var(--tt-purple,#4b2e83); }
 .payroll-report__table tbody th { font-weight:700; color:var(--tt-purple-dark,#33205a); background:transparent; }
-.payroll-report__compare { width:22px; height:22px; min-height:0; accent-color:var(--tt-purple,#4b2e83); }
+.payroll-report__compare { width:24px; height:24px; min-height:0; accent-color:var(--tt-purple,#4b2e83); }
 th.numeric,td.numeric { text-align:right; font-variant-numeric:tabular-nums; white-space:nowrap; }
 .sort-button { display:inline-flex; align-items:center; gap:.35rem; min-height:32px; padding:.2rem .35rem; border-radius:6px; background:transparent; color:inherit; font:inherit; font-weight:800; white-space:nowrap; }
 .sort-button:hover:not(:disabled) { background:#fff; transform:none; box-shadow:none; }
@@ -688,8 +684,7 @@ th.numeric,td.numeric { text-align:right; font-variant-numeric:tabular-nums; whi
 /* ---------- Pay stub review ---------- */
 .stub-review__filters { display:grid; grid-template-columns:minmax(220px,2fr) minmax(200px,1fr) auto; gap:.25rem 1rem; align-items:end; }
 .stub-review__toggle,.stub-review__toggle input { display:flex; align-items:center; gap:.5rem; min-height:44px; }
-.stub-review__toggle input { width:20px; height:20px; min-height:0; }
-.stub-review__batch { margin:.5rem 0 0; }
+.stub-review__toggle input { flex:none; width:24px; height:24px; min-height:0; }
 .stub-review__meta { display:block; margin-top:.15rem; color:var(--text-muted,#625c6b); font-size:.8rem; font-weight:500; }
 .stub-review__actions button { min-height:36px; padding:.4rem .7rem; }
 .team-pay-stubs tbody th { background:transparent; font-weight:700; color:var(--tt-purple-dark,#33205a); }
@@ -755,7 +750,7 @@ th.numeric,td.numeric { text-align:right; font-variant-numeric:tabular-nums; whi
   .student-reports__print-entries thead { display:table-header-group; }
   .student-reports__print-entries tr { break-inside:avoid; }
 }
-.user-management__edit { display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:.25rem 1rem; align-items:end; }
+.user-management__edit { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr)); gap:.25rem 1rem; align-items:end; }
 .user-management__edit .button-row { grid-column:1 / -1; }
 .user-management__account-actions { grid-column:1 / -1; margin-top:1rem; min-width:0; padding:1rem; border:1px solid var(--border); border-radius:10px; }
 .user-management__account-actions legend { font-weight:700; }
@@ -790,9 +785,48 @@ th.numeric,td.numeric { text-align:right; font-variant-numeric:tabular-nums; whi
   .approval-queue__cell-label { display:block; font-weight:700; }
 }
 .reminder-sender { grid-column:1 / -1; }
+
+/* Staff tools keep their column headers and reflow each record into a card. */
+.tool-table { position:relative; container-type:inline-size; margin:1rem 0; }
+.tool-table > table { table-layout:fixed; margin:0; }
+.tool-table__label { display:none; }
+.tool-table :is(th,td,button) { overflow-wrap:anywhere; white-space:normal; }
+.tool-table :is(th,td) { vertical-align:top; }
+.tool-table :is(button,input,select,textarea) { max-width:100%; }
+.tool-table .numeric { white-space:normal; }
+.team-pay-stubs .tool-table :is(th,td) { vertical-align:middle; }
+.team-pay-stubs .tool-table thead th:first-child { width:13%; border-top-left-radius:8px; }
+.team-pay-stubs .tool-table thead th:nth-child(2) { width:12%; }
+.team-pay-stubs .tool-table thead th:nth-last-child(2) { width:15%; }
+.team-pay-stubs .tool-table thead th:last-child { width:17%; border-top-right-radius:8px; }
+.tool-table .button-row { margin-top:0; }
+@container (width < 64rem) {
+  .tool-table :is(table,tbody,tfoot) { display:block; }
+  .tool-table > table > thead,
+  .payroll-report__table thead th:not(:has(button)) { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
+  .tool-table :is(tbody,tfoot) > tr {
+    display:grid;
+    grid-template-columns:repeat(auto-fit,minmax(min(100%,max(7rem,25%)),1fr));
+    margin-bottom:.75rem;
+    border:1px solid var(--border);
+    border-radius:8px;
+  }
+  .tool-table :is(tbody,tfoot) :is(th,td) { min-width:0; width:auto; border:0; }
+  .tool-table :is(tbody,tfoot) :is(th,[colspan],.tool-table__full) { grid-column:1 / -1; }
+  .tool-table :is(tbody,tfoot) th { background:var(--table-header); border-radius:7px 7px 0 0; }
+  .tool-table .numeric { text-align:left; }
+  .tool-table__label { display:block; font-size:.875rem; font-weight:700; }
+  .tool-table__label::before { content:attr(data-label); }
+  .tool-table__empty { display:none; }
+  .payroll-report__table > table > thead { position:static; display:block; width:auto; height:auto; overflow:visible; clip-path:none; }
+  .payroll-report__table thead tr { display:flex; flex-wrap:wrap; gap:.25rem; margin-bottom:.75rem; }
+  .payroll-report__table thead th { padding:0; border:0; border-radius:6px; }
+}
+
 @media (max-width:700px) {
   .stub-review__filters { grid-template-columns:1fr; }
   .payroll-report__actions button { flex:1 1 100%; }
+  html:is([data-role="supervisor"],[data-role="admin"]) .settings-tabs { flex-wrap:wrap; overflow:visible; }
 }
 
 /* Long option text (e.g. charge account names) must not force forms wider than the screen. */
@@ -833,7 +867,7 @@ th.numeric,td.numeric { text-align:right; font-variant-numeric:tabular-nums; whi
 .user-management__jobs legend { font-weight:700; color:var(--tt-purple-dark,#33205a); }
 .user-management__jobs ul { display:grid; gap:.4rem; margin:.5rem 0; padding:0; list-style:none; }
 .user-management__jobs li { display:flex; align-items:center; justify-content:space-between; gap:.75rem; flex-wrap:wrap; }
-.user-management__new-job { display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); gap:.25rem 1rem; align-items:end; }
+.user-management__new-job { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr)); gap:.25rem 1rem; align-items:end; }
 .user-management__new-job button { margin-bottom:.75rem; }
 .user-management__job { display:block; }
 .payroll-calendar__group { display:grid; grid-template-columns:repeat(auto-fit,minmax(210px,1fr)); gap:.25rem 1rem; margin:1rem 0; padding:1rem; border:1px solid var(--border); border-radius:10px; }

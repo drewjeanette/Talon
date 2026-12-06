@@ -20,8 +20,6 @@ export function goTo(selector: string, scrollSelector = selector) {
     // Dashboard categories must be expanded before their heading can receive focus.
     let category = element.matches("summary") ? null : element.closest("details");
     while (category) {
-      // Native toggle handlers reveal the matching supervisor section.
-      category.hidden = false;
       category.open = true;
       category = category.parentElement?.closest("details") ?? null;
     }

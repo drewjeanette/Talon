@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { api, ApiError } from "../api/client";
 import { useAuth } from "../context/AuthContext";
 import { downloadBlob } from "../lib/work";
+import { ToolTableCell } from "./ToolTableCell";
 
 interface PayStub {
   id: number;
@@ -41,11 +42,11 @@ export function PayStubList() {
     <section aria-labelledby="paystubs-heading" className="card pay-stubs">
       <h2 id="paystubs-heading" tabIndex={-1}>My Pay Stubs</h2>
       {isSupervisor && stubs.some(stub => stub.hourlyRate === null) && <p>Salary stubs show the originally recorded amounts.</p>}
-      <div className="table-scroll" role="region" aria-label="Pay stub history" tabIndex={0}>
-        <table>
+      <div className={user?.role === "STUDENT" ? "table-scroll" : "tool-table"} role="region" aria-label="Pay stub history" tabIndex={user?.role === "STUDENT" ? 0 : undefined}>
+        <table role="table">
           <caption className="sr-only">Pay stub history</caption>
-          <thead>
-            <tr>
+          <thead role="rowgroup">
+            <tr role="row">
               <th scope="col">Pay period</th>
               <th scope="col">Pay date</th>
               <th scope="col">Rate</th>
@@ -56,24 +57,24 @@ export function PayStubList() {
               <th scope="col">Download</th>
             </tr>
           </thead>
-          <tbody>
+          <tbody role="rowgroup">
             {stubs.length === 0 && (
-              <tr>
-                <td colSpan={8}>No pay stubs are available yet.</td>
+              <tr role="row">
+                <td role="cell" colSpan={8}>No pay stubs are available yet.</td>
               </tr>
             )}
             {stubs.map((stub) => (
-              <tr key={stub.id}>
-                <td>{date(stub.payPeriod.startDate)} – {date(stub.payPeriod.endDate)}</td>
-                <td>{date(stub.payPeriod.payDate)}</td>
-                <td>{stub.hourlyRate === null ? "Salary" : isSupervisor ? `Hourly · $${stub.hourlyRate}/hr` : `$${stub.hourlyRate}`}</td>
-                <td className="numeric">{stub.regularHours}</td>
-                <td className="numeric">{stub.overtimeHours}</td>
-                <td className="numeric">${stub.grossPay}</td>
-                <td>{stub.status}</td>
-                <td>
+              <tr role="row" key={stub.id}>
+                <ToolTableCell label="Pay period">{date(stub.payPeriod.startDate)} – {date(stub.payPeriod.endDate)}</ToolTableCell>
+                <ToolTableCell label="Pay date">{date(stub.payPeriod.payDate)}</ToolTableCell>
+                <ToolTableCell label="Rate">{stub.hourlyRate === null ? "Salary" : isSupervisor ? `Hourly · $${stub.hourlyRate}/hr` : `$${stub.hourlyRate}`}</ToolTableCell>
+                <ToolTableCell label="Regular hours" className="numeric">{stub.regularHours}</ToolTableCell>
+                <ToolTableCell label="Overtime hours" className="numeric">{stub.overtimeHours}</ToolTableCell>
+                <ToolTableCell label="Gross pay" className="numeric">${stub.grossPay}</ToolTableCell>
+                <ToolTableCell label="Status">{stub.status}</ToolTableCell>
+                <ToolTableCell label="Download" className="tool-table__full">
                   <button type="button" className="pay-stubs__download" onClick={() => download(stub)} aria-label={`Download PDF of pay stub paid ${date(stub.payPeriod.payDate)}`}>Download PDF</button>
-                </td>
+                </ToolTableCell>
               </tr>
             ))}
           </tbody>
