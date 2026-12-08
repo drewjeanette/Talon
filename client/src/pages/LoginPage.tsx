@@ -53,7 +53,7 @@ export function LoginPage() {
   }
 
   return (
-    <main id="main-content" className="login-page">
+    <main id="main-content" className="login-page login-page--sign-in">
       <form onSubmit={handleSubmit} aria-labelledby="login-heading" className="card login-card" autoComplete="off">
         <img className="ttu-corner-logo" src={ttuLogo} alt="Tennessee Tech" fetchPriority="high" />
         <h1 id="login-heading">Talon Sign In</h1>
