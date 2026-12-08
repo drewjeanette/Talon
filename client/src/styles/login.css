@@ -157,3 +157,51 @@ button:hover:not(:disabled) {
   font-size: 0.95rem;
   font-weight: 600;
 }
+
+@media (max-width: 640px) {
+  body:has(.login-page--sign-in) {
+    background-attachment: scroll;
+    background-position: center top;
+  }
+
+  #root:has(> .login-page--sign-in) {
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+    min-height: 100svh;
+  }
+
+  .login-page--sign-in {
+    flex: 1 0 auto;
+    width: 100%;
+    min-height: 0;
+    padding: 1rem;
+  }
+
+  .login-page--sign-in .login-card {
+    max-width: 20rem;
+    margin: 0;
+    padding: 1rem;
+  }
+
+  .login-page--sign-in .ttu-corner-logo {
+    width: 8rem;
+    max-width: 100%;
+    margin-bottom: 0;
+  }
+
+  .login-page--sign-in #login-heading {
+    margin: 0 0 0.75rem;
+    font-size: 1.4rem;
+  }
+
+  .login-page--sign-in .login-card__links {
+    margin-top: 0.5rem;
+  }
+
+  .login-page--sign-in .login-card__links a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 24px;
+  }
+}
