@@ -27,3 +27,27 @@ e2e/.server.log
 # Local scratch output
 /output/
 /tmp/
+
+# Local secrets, private operational notes and data exports
+.env.*
+!.env.example
+!.env.*.example
+.dev.vars.*
+!.dev.vars.example
+!.dev.vars.*.example
+*.pem
+*.key
+*.p12
+*.pfx
+*.sqlite
+*.sqlite3
+*.db
+*.sql.gz
+*.bak
+/backups/
+/exports/
+/docs/private/
+/docs/SHARED-ACCOUNT-SETUP.md
+/docs/FEEDBACK-2026-10.md
+**/*-backup.sql
+**/*-dump.sql
