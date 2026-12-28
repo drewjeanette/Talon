@@ -1,7 +1,7 @@
 # Talon
 
-A redesign of Tennessee Tech's payroll and web-clock system, replacing the Oracle-based application
-with a modern, secure web app running entirely on **Cloudflare** — a Workers API, a D1 database, and
+An independent senior capstone prototype exploring a redesign of Tennessee Tech's payroll and web-clock system
+as a modern web app running entirely on **Cloudflare** — a Workers API, a D1 database, and
 a React frontend published as Worker static assets. No servers, no VMs, no open database ports.
 
 **Live:** [talontime.org](https://talontime.org) · Every push to `main` is typechecked, run through
@@ -25,7 +25,6 @@ Playwright test suite, and the CI/CD pipeline that deploys to talontime.org.
 - [docs/DATABASE.md](docs/DATABASE.md) — ER diagram, schema decisions, migrations
 - [docs/SECURITY.md](docs/SECURITY.md) — threat model, auth design, verified RBAC tests
 - [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) — **sharing D1 with your team**, deploying, plan limits
-- [docs/SHARED-ACCOUNT-SETUP.md](docs/SHARED-ACCOUNT-SETUP.md) — step-by-step move to the shared Cloudflare account, email routing, Resend
 - [docs/EMAIL.md](docs/EMAIL.md) — Resend setup, password reset, notification emails
 - [docs/PRIVACY-ACCESSIBILITY.md](docs/PRIVACY-ACCESSIBILITY.md) — production privacy and accessibility release checklist
 - [docs/GANTT.md](docs/GANTT.md) — project timeline
@@ -69,24 +68,11 @@ npm run db:seed:local        # load demo data
 npm run dev                  # app and API on http://localhost:8787
 ```
 
-Demo accounts (change before using real data):
+### Local demonstration data
 
-| Role | Sign in as | Password |
-|---|---|---|
-| Admin | `admin` | `password123` |
-| Supervisor (Computer Science) | `supervisor` | `password123` |
-| Student | `student` | `password123` |
+The local seed creates fictional student, supervisor, and administrator fixtures for development and testing. See the seed generator for local fixture details. Never reuse fixture credentials in an environment containing real records. Public demonstration environments must be isolated from real employee information, payroll data, email delivery and production administration.
 
-The three shared demo logins are bare usernames with no mailbox; Talon never emails them.
-
-Local seed only (removed from production by migration 0012): `supervisor2@` (Mathematics supervisor),
-and demo students (same password) `sophia.wells@` (preferred name Sophie, charged to a grant),
-`elizabeth.park@` (supervised by both supervisors, two jobs), `robert.hale@`, `christopher.lane@`,
-`william.turner@` (monthly, hourly), `katherine.diaz@`, `richard.moss@`. Run `npm run db:seed:generate`
-before a demo: pay periods and shifts are relative to the day the seed is generated.
-
-Passwords are stored as salted scrypt hashes. Apart from the three demo usernames, Talon accepts only
-normalized addresses ending in `@tntech.edu`; this restriction is enforced by both the API and D1 triggers.
+Talon uses salted scrypt password hashes. Non-demo accounts must use normalized Tennessee Tech email addresses; the address format alone does not establish identity or university endorsement.
 
 ## Working as a team
 
