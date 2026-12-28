@@ -194,7 +194,7 @@ export async function sendApprovalReminders(
 ): Promise<ReminderResult> {
   const db = getDb(env.DB);
   const sender = getEmailSender(env);
-  const base = (env.APP_URL || "https://talontime.org").replace(/\/$/, "");
+  const base = (env.APP_URL || "https://talontime.andrewjeanette.com").replace(/\/$/, "");
   const due = options.deadline ? `due ${formatDeadline(options.deadline)}` : null;
   const dueSuffix = due ? ` (${due})` : "";
   const messages: EmailMessage[] = [];

@@ -4,7 +4,7 @@ A redesign of Tennessee Tech's payroll and web-clock system, replacing the Oracl
 with a modern, secure web app running entirely on **Cloudflare** — a Workers API, a D1 database, and
 a React frontend published as Worker static assets. No servers, no VMs, no open database ports.
 
-**Live:** [talontime.org](https://talontime.org) · Every push to `main` is typechecked, run through
+**Live:** [talontime.andrewjeanette.com](https://talontime.andrewjeanette.com) · Every push to `main` is typechecked, run through
 Playwright end-to-end and accessibility tests in GitHub Actions, and deployed only if they pass.
 
 | Student web clock | Admin tools |

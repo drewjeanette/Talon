@@ -14,6 +14,7 @@ import { notificationRoutes } from "./routes/notifications.routes.js";
 import { settingsRoutes } from "./routes/settings.routes.js";
 import { auditLogRoutes } from "./routes/audit-logs.routes.js";
 import { runScheduledReminders } from "./services/reminder.service.js";
+import { isApiPath, redirectToPublicHost } from "./lib/public-host.js";
 import type { AppEnv, Bindings } from "./types.js";
 
 const app = new Hono<AppEnv>();
@@ -71,7 +72,11 @@ app.onError((err, c) => {
 });
 
 export default {
-  fetch: app.fetch,
+  fetch(request: Request, env: Bindings, ctx: ExecutionContext) {
+    const redirect = redirectToPublicHost(request, env.APP_URL);
+    if (redirect) return redirect;
+    return isApiPath(new URL(request.url).pathname) ? app.fetch(request, env, ctx) : env.ASSETS.fetch(request);
+  },
   /** Hourly cron (wrangler.toml): payroll deadline reminders, sent once per stage. */
   scheduled(_controller: ScheduledController, env: Bindings, ctx: ExecutionContext) {
     ctx.waitUntil(runScheduledReminders(env).catch((err) => console.error("Scheduled reminders failed:", err)));

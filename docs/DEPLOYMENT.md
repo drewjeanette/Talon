@@ -98,6 +98,23 @@ npm run deploy    # builds and publishes the API and React frontend
 The frontend calls `/api` on the same domain. Attach a custom domain to this Worker in the
 Cloudflare dashboard; no separate Pages project or cross-origin API setting is required.
 
+## Domains
+
+| Address | Role |
+|---|---|
+| `talontime.andrewjeanette.com` | Public address (`APP_URL`), used in links and emails |
+| `talontime.org` | This Worker's custom domain, and the sending domain for email |
+
+`andrewjeanette.com` is in a different Cloudflare account, and a custom domain can't point at another
+account's Worker. A small proxy there (`worker/index.ts` in
+[andrewjeanette.com](https://github.com/drewjeanette/andrewjeanette.com)) passes requests to
+`talontime.org`. Pages opened directly on `talontime.org` forward to the public address; `/api` does not.
+
+- **Keep `talontime.org` registered.** The proxy and outbound email both depend on it.
+- To stop forwarding, set `APP_URL` back to `https://talontime.org` and deploy.
+- Cloudflare rate limiting rules on `talontime.org` see every proxied visitor as one IP address
+  (`2a06:98c0:3600::103`). Exclude that address or raise the limit if you add one.
+
 ## Password login requires Workers Paid
 
 Talon stores local email-and-password credentials as requested. Passwords are salted scrypt hashes;

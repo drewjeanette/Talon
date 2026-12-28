@@ -20,6 +20,7 @@ Talon: Tennessee Tech payroll + web-clock. Cloudflare Workers (Hono) API + D1 (D
 - `server/src/middleware/auth.ts` — `requireAuth`, `requireRole`
 - `server/src/db/schema.ts` — Drizzle schema; `server/migrations/` — committed SQL migrations
 - `client/src/pages`, `components`, `api/client.ts`, `context/AuthContext.tsx`
+- `server/src/lib/public-host.ts` — forwards talontime.org pages to the public address; the one way to read a client IP (`clientIp`)
 - `server/src/lib/email.ts`, `services/email.service.ts` — all outbound email (Resend); see `docs/EMAIL.md`
 - `server/src/lib/notification-types.ts` — email notification catalog shown in Settings
 - `client/src/pages/SettingsPage.tsx` — add Settings tabs via its `SECTIONS` array

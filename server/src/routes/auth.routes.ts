@@ -7,6 +7,7 @@ import { getDb } from "../db/index.js";
 import { passwordResetTokens, refreshTokens, users } from "../db/schema.js";
 import { loginName } from "../lib/demo-accounts.js";
 import { hashPassword, verifyPassword } from "../lib/password.js";
+import { clientIp } from "../lib/public-host.js";
 import {
   sha256Hex,
   signAccessToken,
@@ -262,7 +263,7 @@ authRoutes.post("/forgot-password", async (c) => {
   const user = await db.query.users.findFirst({ where: eq(users.email, email) });
   if (!user || !user.isActive) return response;
 
-  const ip = c.req.header("CF-Connecting-IP") ?? null;
+  const ip = clientIp(c.req.raw.headers);
   const hourAgo = new Date(Date.now() - 60 * 60 * 1000);
   const [[byUser], [byIp]] = await Promise.all([
     db.select({ n: count() }).from(passwordResetTokens)

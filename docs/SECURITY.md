@@ -89,7 +89,9 @@ These were exercised against a running Worker and D1 during development:
 - **Audit log**: logins, password changes, user create/deactivate, department changes, clock in/out,
   approvals, corrections, and report runs are recorded with actor, entity, and the true client IP
   from `CF-Connecting-IP` (which, unlike a self-reported `X-Forwarded-For`, cannot be spoofed by the
-  caller).
+  caller). Requests through the public-address proxy carry the IP in `X-Talon-Client-IP`, which is
+  believed only when Cloudflare marks the request as coming from the proxy's zone
+  ([`lib/public-host.ts`](../server/src/lib/public-host.ts)).
 
 ## Edge controls (replacing VM hardening)
 

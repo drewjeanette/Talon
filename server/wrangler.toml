@@ -5,7 +5,9 @@ compatibility_date = "2026-09-01"
 # every wrangler command and deploy to this account.
 account_id = "7fb2c0784ed069a2a238ee33cec0a381"
 
-# Serve the app at https://talontime.org. Cloudflare creates the DNS record.
+# The public address is talontime.andrewjeanette.com, which proxies to this
+# Worker at talontime.org. Pages opened on talontime.org itself forward there
+# (src/lib/public-host.ts). Keep talontime.org: the proxy and email need it.
 routes = [{ pattern = "talontime.org", custom_domain = true }]
 
 # ---------------------------------------------------------------------------
@@ -23,9 +25,9 @@ migrations_dir = "migrations"
 [vars]
 JWT_ACCESS_EXPIRY = "15m"
 JWT_REFRESH_EXPIRY = "7d"
-CORS_ORIGIN = "https://talontime.org,http://localhost:5173"
+CORS_ORIGIN = "https://talontime.andrewjeanette.com,https://talontime.org,http://localhost:5173"
 ENVIRONMENT = "production"
-APP_URL = "https://talontime.org"
+APP_URL = "https://talontime.andrewjeanette.com"
 EMAIL_FROM = "Talon <no-reply@talontime.org>"
 
 # ---------------------------------------------------------------------------
@@ -40,7 +42,8 @@ EMAIL_FROM = "Talon <no-reply@talontime.org>"
 # ---------------------------------------------------------------------------
 
 # Build and publish the React frontend with this Worker. Requests under /api
-# run the Hono server; every other route is served as a React SPA.
+# run the Hono server; every other route is served as a React SPA. The Worker
+# runs first on every path so it can forward visitors from talontime.org.
 [build]
 command = "npm run build --workspace=client"
 cwd = ".."
@@ -48,8 +51,9 @@ watch_dir = "../client/src"
 
 [assets]
 directory = "../client/dist"
+binding = "ASSETS"
 not_found_handling = "single-page-application"
-run_worker_first = ["/api/*"]
+run_worker_first = true
 
 # Hourly: payroll deadline reminders (services/reminder.service.ts decides
 # what is due in US Central time and sends each stage once).
